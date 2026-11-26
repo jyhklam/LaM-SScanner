@@ -14,14 +14,14 @@ import java.security.cert.X509Certificate
 
 /** CI-only: needs apksig. Builds a tiny APK, signs it, and checks scheme detection. */
 class ApkSigVerifierTest {
-    private fun unsigned(): File = File.createTempFile("u", ".apk").apply {
+    private fun unsigned(): File = File.createTempFile("lam-unsigned", ".apk").apply {
         writeBytes(ZipBuilder().add("AndroidManifest.xml", AxmlBuilder.manifest("com.example.t"), method = 0).add("classes.dex", ByteArray(112)).build())
     }
 
     private fun sign(v1: Boolean, v2: Boolean, v3: Boolean, cn: String): File {
         val (key, cert) = keyAndCert(cn)
         val cfg = ApkSigner.SignerConfig.Builder("k", key, listOf(cert)).build()
-        val out = File.createTempFile("s", ".apk")
+        val out = File.createTempFile("lam-signed", ".apk")
         ApkSigner.Builder(listOf(cfg)).setInputApk(unsigned()).setOutputApk(out)
             .setMinSdkVersion(24).setV1SigningEnabled(v1).setV2SigningEnabled(v2).setV3SigningEnabled(v3).build().sign()
         return out
@@ -29,7 +29,7 @@ class ApkSigVerifierTest {
 
     /** Uses the JDK's keytool to mint a throwaway self-signed key (no internal JDK APIs). */
     private fun keyAndCert(cn: String): Pair<PrivateKey, X509Certificate> {
-        val ks = File.createTempFile("k", ".p12").also { it.delete() }
+        val ks = File.createTempFile("lam-key", ".p12").also { it.delete() }
         val keytool = File(System.getProperty("java.home"), "bin/keytool").path
         val p = ProcessBuilder(keytool, "-genkeypair", "-keystore", ks.path, "-storetype", "PKCS12", "-storepass", "secret",
             "-keypass", "secret", "-alias", "k", "-keyalg", "RSA", "-keysize", "2048", "-validity", "2",
