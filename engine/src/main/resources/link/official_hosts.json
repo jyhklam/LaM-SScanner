@@ -1,0 +1,397 @@
+{
+ "brands": [
+  {
+   "id": "maybank",
+   "name": "Maybank",
+   "domains": [
+    "maybank2u.com.my",
+    "maybank.com",
+    "maybank.com.my"
+   ],
+   "keywords": [
+    "maybank",
+    "maybank2u",
+    "m2u"
+   ],
+   "appPackage": "com.maybank2u.life",
+   "officialUrl": "https://www.maybank2u.com.my"
+  },
+  {
+   "id": "cimb",
+   "name": "CIMB",
+   "domains": [
+    "cimb.com.my",
+    "cimbclicks.com.my",
+    "cimb.com"
+   ],
+   "keywords": [
+    "cimb",
+    "cimbclicks"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.cimb.com.my"
+  },
+  {
+   "id": "publicbank",
+   "name": "Public Bank",
+   "domains": [
+    "pbebank.com",
+    "publicbank.com.my"
+   ],
+   "keywords": [
+    "publicbank",
+    "pbebank",
+    "pbe"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.pbebank.com"
+  },
+  {
+   "id": "rhb",
+   "name": "RHB",
+   "domains": [
+    "rhbgroup.com",
+    "rhbnow.com.my"
+   ],
+   "keywords": [
+    "rhb",
+    "rhbnow",
+    "rhbgroup"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.rhbgroup.com"
+  },
+  {
+   "id": "hongleong",
+   "name": "Hong Leong Bank",
+   "domains": [
+    "hlb.com.my",
+    "hongleong.com.my"
+   ],
+   "keywords": [
+    "hongleong",
+    "hlb",
+    "hlbconnect"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.hlb.com.my"
+  },
+  {
+   "id": "ambank",
+   "name": "AmBank",
+   "domains": [
+    "ambank.com.my",
+    "ambankgroup.com"
+   ],
+   "keywords": [
+    "ambank",
+    "amonline"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.ambank.com.my"
+  },
+  {
+   "id": "bankislam",
+   "name": "Bank Islam",
+   "domains": [
+    "bankislam.com"
+   ],
+   "keywords": [
+    "bankislam"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.bankislam.com"
+  },
+  {
+   "id": "bsn",
+   "name": "BSN",
+   "domains": [
+    "mybsn.com.my"
+   ],
+   "keywords": [
+    "bsn",
+    "mybsn"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.mybsn.com.my"
+  },
+  {
+   "id": "tng",
+   "name": "Touch 'n Go eWallet",
+   "domains": [
+    "tngdigital.com.my",
+    "touchngo.com.my"
+   ],
+   "keywords": [
+    "touchngo",
+    "tngdigital",
+    "tng",
+    "tngo"
+   ],
+   "appPackage": "my.com.tngdigital.ewallet",
+   "officialUrl": "https://www.tngdigital.com.my"
+  },
+  {
+   "id": "grab",
+   "name": "Grab / GrabPay",
+   "domains": [
+    "grab.com"
+   ],
+   "keywords": [
+    "grab",
+    "grabpay"
+   ],
+   "appPackage": "com.grabtaxi.passenger",
+   "officialUrl": "https://www.grab.com"
+  },
+  {
+   "id": "boost",
+   "name": "Boost",
+   "domains": [
+    "myboost.com.my"
+   ],
+   "keywords": [
+    "myboost",
+    "boost"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.myboost.com.my"
+  },
+  {
+   "id": "shopee",
+   "name": "Shopee / ShopeePay",
+   "domains": [
+    "shopee.com.my",
+    "shopeepay.com.my",
+    "shopee.com"
+   ],
+   "keywords": [
+    "shopee",
+    "shopeepay"
+   ],
+   "appPackage": "com.shopee.my",
+   "officialUrl": "https://www.shopee.com.my"
+  },
+  {
+   "id": "pos",
+   "name": "Pos Malaysia",
+   "domains": [
+    "pos.com.my"
+   ],
+   "keywords": [
+    "poslaju",
+    "posmalaysia",
+    "pos"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.pos.com.my"
+  },
+  {
+   "id": "jnt",
+   "name": "J&T Express",
+   "domains": [
+    "jtexpress.my"
+   ],
+   "keywords": [
+    "jtexpress",
+    "jnt"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.jtexpress.my"
+  },
+  {
+   "id": "dhl",
+   "name": "DHL",
+   "domains": [
+    "dhl.com"
+   ],
+   "keywords": [
+    "dhl"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.dhl.com"
+  },
+  {
+   "id": "ninjavan",
+   "name": "Ninja Van",
+   "domains": [
+    "ninjavan.co"
+   ],
+   "keywords": [
+    "ninjavan"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.ninjavan.co"
+  },
+  {
+   "id": "gdex",
+   "name": "GDEX",
+   "domains": [
+    "gdexpress.com"
+   ],
+   "keywords": [
+    "gdex",
+    "gdexpress"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.gdexpress.com"
+  },
+  {
+   "id": "spx",
+   "name": "SPX Express",
+   "domains": [
+    "spx.com.my"
+   ],
+   "keywords": [
+    "spx",
+    "spxexpress"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.spx.com.my"
+  },
+  {
+   "id": "lhdn",
+   "name": "LHDN (Inland Revenue)",
+   "domains": [
+    "hasil.gov.my"
+   ],
+   "keywords": [
+    "lhdn",
+    "hasil",
+    "mytax"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.hasil.gov.my"
+  },
+  {
+   "id": "kwsp",
+   "name": "KWSP / EPF",
+   "domains": [
+    "kwsp.gov.my"
+   ],
+   "keywords": [
+    "kwsp",
+    "epf",
+    "i-akaun"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.kwsp.gov.my"
+  },
+  {
+   "id": "pdrm",
+   "name": "PDRM",
+   "domains": [
+    "rmp.gov.my"
+   ],
+   "keywords": [
+    "pdrm"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.rmp.gov.my"
+  },
+  {
+   "id": "jpj",
+   "name": "JPJ / MyEG",
+   "domains": [
+    "jpj.gov.my",
+    "myeg.com.my"
+   ],
+   "keywords": [
+    "jpj",
+    "myeg",
+    "mysikap"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.jpj.gov.my"
+  },
+  {
+   "id": "bnm",
+   "name": "Bank Negara Malaysia",
+   "domains": [
+    "bnm.gov.my"
+   ],
+   "keywords": [
+    "bnm",
+    "banknegara"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.bnm.gov.my"
+  },
+  {
+   "id": "lazada",
+   "name": "Lazada",
+   "domains": [
+    "lazada.com.my",
+    "lazada.com"
+   ],
+   "keywords": [
+    "lazada"
+   ],
+   "appPackage": "com.lazada.android",
+   "officialUrl": "https://www.lazada.com.my"
+  },
+  {
+   "id": "google",
+   "name": "Google",
+   "domains": [
+    "google.com",
+    "google.com.my",
+    "gmail.com",
+    "youtube.com"
+   ],
+   "keywords": [
+    "google",
+    "gmail"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.google.com"
+  },
+  {
+   "id": "microsoft",
+   "name": "Microsoft",
+   "domains": [
+    "microsoft.com",
+    "live.com",
+    "microsoftonline.com",
+    "office.com",
+    "outlook.com"
+   ],
+   "keywords": [
+    "microsoft",
+    "microsoftonline",
+    "office365",
+    "outlook"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.microsoft.com"
+  },
+  {
+   "id": "apple",
+   "name": "Apple",
+   "domains": [
+    "apple.com",
+    "icloud.com"
+   ],
+   "keywords": [
+    "apple",
+    "icloud",
+    "appleid"
+   ],
+   "appPackage": null,
+   "officialUrl": "https://www.apple.com"
+  },
+  {
+   "id": "whatsapp",
+   "name": "WhatsApp",
+   "domains": [
+    "whatsapp.com",
+    "wa.me"
+   ],
+   "keywords": [
+    "whatsapp"
+   ],
+   "appPackage": "com.whatsapp",
+   "officialUrl": "https://www.whatsapp.com"
+  }
+ ]
+}
