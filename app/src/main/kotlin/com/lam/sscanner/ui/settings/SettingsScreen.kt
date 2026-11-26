@@ -47,8 +47,36 @@ fun SettingsScreen(container: AppContainer) {
             }
         }
         SectionLabel("Trusted signers (${trusted.size})")
-        if (trusted.isEmpty()) Text("None. Use \"Trust this signer\" in a report to add one.", fontSize = 12.sp)
+        if (trusted.isEmpty()) Text("None. Use 'Trust this signer' in a report to add one.", fontSize = 12.sp)
         trusted.forEach { t ->
             SectionCard {
                 Text(t.packageName, fontWeight = FontWeight.SemiBold)
-                Text(t.sha256.take(32) + "…", fontFamily = FontFamily.Monospace, fontSize
+                Text(t.sha256.take(32) + "...", fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                TextButton(onClick = { scope.launch { container.db.trust().removeTrusted(t.packageName, t.sha256) } }) { Text("Remove") }
+            }
+        }
+        SectionLabel("Marked as expected (${expected.size})")
+        if (expected.isEmpty()) Text("None. In a report, open a finding's details to mark it as expected for that app.", fontSize = 12.sp)
+        expected.forEach { e ->
+            SectionCard {
+                Text("${e.packageName}: ${e.ruleId}", fontSize = 12.sp)
+                TextButton(onClick = { scope.launch { container.db.trust().removeExpected(e.packageName, e.ruleId) } }) { Text("Remove") }
+            }
+        }
+        SectionLabel("About LaM-SScanner")
+        SectionCard {
+            Text("Offline - nothing you scan leaves this phone. This app has no internet permission.", fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            val appVersion = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
+            Text("Version $appVersion", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text("Rules schema ${EngineInfo.RULES_SCHEMA.substringAfter('/')} - weights v${EngineInfo.WEIGHTS_VERSION} - Milestone 1", fontSize = 12.sp)
+            Spacer(Modifier.height(6.dp))
+            Text("Permissions LaM-SScanner holds:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text("- See installed apps (QUERY_ALL_PACKAGES): to list and scan the apps on this phone.", fontSize = 12.sp)
+            Text("- Install apps you approve (REQUEST_INSTALL_PACKAGES): only when you tap Install on a report; Android always asks you to confirm. LaM-SScanner's own rules would rate this power as Medium (+25), so it is shown here openly.", fontSize = 12.sp)
+            Spacer(Modifier.height(6.dp))
+            Text("A result describes the evidence found offline. It is never a guarantee that a file or link is safe.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
