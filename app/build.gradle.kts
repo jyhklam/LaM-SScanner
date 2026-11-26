@@ -13,8 +13,9 @@ android {
         applicationId = "com.lam.sscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.3.0-m1"
+        // Set by CI: v1.01 = 101, v1.02 = 102, ... (local builds fall back to a dev version)
+        versionCode = (findProperty("appVersionCode") as String?)?.toInt() ?: 100
+        versionName = (findProperty("appVersionName") as String?) ?: "1.00-dev"
     }
 
     buildTypes {
