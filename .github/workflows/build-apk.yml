@@ -38,43 +38,50 @@ jobs:
     needs: engine-test
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # needed to publish the APK to Releases
+      contents: write   # needed to create version tags and Releases
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # full history + tags, to find the last version
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
       - name: Make Gradle wrapper executable (web uploads drop the exec bit)
         run: chmod +x gradlew
+      - name: Work out the next version (v1.01, v1.02, ...)
+        id: ver
+        run: |
+          last=$(git tag -l 'v[0-9]*.[0-9][0-9]' --sort=-v:refname | head -1)
+          if [ -z "$last" ]; then code=101; else n=${last#v}; code=$(( 10#${n%.*} * 100 + 10#${n#*.} + 1 )); fi
+          name=$(printf "%d.%02d" $((code / 100)) $((code % 100)))
+          if [ "$GITHUB_REF" != "refs/heads/main" ] || [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then name="$name-dev"; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Building LaM-SScanner $name (versionCode $code)" >> "$GITHUB_STEP_SUMMARY"
       - name: App unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
       - name: Build debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: ./gradlew --no-daemon :app:assembleDebug -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }}
       - name: Offline guard (merged manifest has no INTERNET)
         run: bash scripts/check-apk-permissions.sh app/build/outputs/apk/debug/app-debug.apk
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk LaM-SScanner-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: LaM-SScanner-debug-apk
-          path: LaM-SScanner-debug.apk
-      - name: Move the latest-debug tag to this commit
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: |
-          git tag -f latest-debug
-          git push -f origin latest-debug
-      - name: Publish APK to Releases
+          name: LaM-SScanner-v${{ steps.ver.outputs.name }}
+          path: LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
+      - name: Publish this version to Releases
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest-debug
-          name: LaM-SScanner (latest debug build)
+          tag_name: v${{ steps.ver.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          name: LaM-SScanner v${{ steps.ver.outputs.name }}
           make_latest: true
-          files: LaM-SScanner-debug.apk
+          files: LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
           body: |
-            Latest debug build of LaM-SScanner from `main` (build #${{ github.run_number }}, commit ${{ github.sha }}).
+            LaM-SScanner v${{ steps.ver.outputs.name }} (build #${{ github.run_number }}, commit ${{ github.sha }}).
             Offline: the APK has no internet permission (checked by CI before publishing).
-            Debug-signed test build. Download LaM-SScanner-debug.apk below and install it on your phone.
+            Debug-signed test build. Download the APK below and install it on your phone.
 
   version-probe:
     runs-on: ubuntu-latest
