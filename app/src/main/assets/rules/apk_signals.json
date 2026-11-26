@@ -1,0 +1,324 @@
+{
+ "methods": [
+  {
+   "owner": "Landroid/media/projection/MediaProjectionManager;",
+   "name": "createScreenCaptureIntent",
+   "signal": "api:MediaProjection"
+  },
+  {
+   "owner": "Landroid/media/projection/MediaProjectionManager;",
+   "name": "getMediaProjection",
+   "signal": "api:MediaProjection"
+  },
+  {
+   "owner": "Landroid/media/projection/MediaProjection;",
+   "name": "createVirtualDisplay",
+   "signal": "api:MediaProjection"
+  },
+  {
+   "owner": "Landroid/accessibilityservice/AccessibilityService;",
+   "name": "getRootInActiveWindow",
+   "signal": "api:Accessibility.getRootInActiveWindow"
+  },
+  {
+   "owner": "Landroid/accessibilityservice/AccessibilityService;",
+   "name": "dispatchGesture",
+   "signal": "api:Accessibility.dispatchGesture"
+  },
+  {
+   "owner": "Landroid/accessibilityservice/AccessibilityService;",
+   "name": "performGlobalAction",
+   "signal": "api:Accessibility.performGlobalAction"
+  },
+  {
+   "owner": "Landroid/view/accessibility/AccessibilityNodeInfo;",
+   "name": "performAction",
+   "signal": "api:AccessibilityNode.performAction"
+  },
+  {
+   "owner": "Landroid/content/pm/PackageInstaller;",
+   "name": "createSession",
+   "signal": "api:PackageInstaller.createSession"
+  },
+  {
+   "owner": "Landroid/content/pm/PackageInstaller$Session;",
+   "name": "openWrite",
+   "signal": "api:PackageInstaller.createSession"
+  },
+  {
+   "owner": "Landroid/content/pm/PackageInstaller$Session;",
+   "name": "commit",
+   "signal": "api:PackageInstaller.createSession"
+  },
+  {
+   "owner": "Landroid/app/DownloadManager;",
+   "name": "enqueue",
+   "signal": "api:DownloadManager"
+  },
+  {
+   "owner": "Landroid/nfc/tech/IsoDep;",
+   "name": "get",
+   "signal": "api:IsoDep"
+  },
+  {
+   "owner": "Landroid/nfc/tech/IsoDep;",
+   "name": "transceive",
+   "signal": "api:IsoDep"
+  },
+  {
+   "owner": "Lokhttp3/OkHttpClient;",
+   "name": "newWebSocket",
+   "signal": "api:WebSocket"
+  },
+  {
+   "owner": "Lokhttp3/WebSocket;",
+   "name": "send",
+   "signal": "api:WebSocket"
+  },
+  {
+   "owner": "Lorg/java_websocket/client/WebSocketClient;",
+   "name": "*",
+   "signal": "api:WebSocket"
+  },
+  {
+   "owner": "Ljava/net/Socket;",
+   "name": "<init>",
+   "signal": "api:Socket"
+  },
+  {
+   "owner": "Ljavax/net/ssl/SSLSocketFactory;",
+   "name": "createSocket",
+   "signal": "api:Socket"
+  },
+  {
+   "owner": "Ljavax/net/SocketFactory;",
+   "name": "createSocket",
+   "signal": "api:Socket"
+  },
+  {
+   "owner": "Landroid/net/VpnService$Builder;",
+   "name": "<init>",
+   "signal": "api:VpnService.Builder"
+  },
+  {
+   "owner": "Landroid/net/VpnService$Builder;",
+   "name": "establish",
+   "signal": "api:VpnService.Builder"
+  },
+  {
+   "owner": "Landroid/net/VpnService$Builder;",
+   "name": "addAllowedApplication",
+   "signal": "api:VpnService.Builder"
+  },
+  {
+   "owner": "Landroid/net/VpnService$Builder;",
+   "name": "addDisallowedApplication",
+   "signal": "api:VpnService.Builder"
+  },
+  {
+   "owner": "Ljava/lang/Runtime;",
+   "name": "exec",
+   "signal": "api:Runtime.exec"
+  },
+  {
+   "owner": "Ljava/lang/ProcessBuilder;",
+   "name": "start",
+   "signal": "api:Runtime.exec"
+  },
+  {
+   "owner": "Landroid/telephony/SmsManager;",
+   "name": "sendTextMessage",
+   "signal": "api:SmsManager.sendTextMessage"
+  },
+  {
+   "owner": "Landroid/telephony/SmsManager;",
+   "name": "sendMultipartTextMessage",
+   "signal": "api:SmsManager.sendTextMessage"
+  },
+  {
+   "owner": "Landroid/telephony/SmsManager;",
+   "name": "sendDataMessage",
+   "signal": "api:SmsManager.sendTextMessage"
+  },
+  {
+   "owner": "Landroid/content/ClipboardManager;",
+   "name": "getPrimaryClip",
+   "signal": "api:ClipboardManager.getPrimaryClip"
+  },
+  {
+   "owner": "Lokhttp3/OkHttpClient;",
+   "name": "newCall",
+   "signal": "api:http"
+  },
+  {
+   "owner": "Ljava/net/URL;",
+   "name": "openConnection",
+   "signal": "api:http"
+  },
+  {
+   "owner": "Ljava/net/URL;",
+   "name": "openStream",
+   "signal": "api:http"
+  },
+  {
+   "owner": "Ljava/net/HttpURLConnection;",
+   "name": "*",
+   "signal": "api:http"
+  },
+  {
+   "owner": "Ljavax/net/ssl/HttpsURLConnection;",
+   "name": "*",
+   "signal": "api:http"
+  },
+  {
+   "owner": "Lretrofit2/Retrofit$Builder;",
+   "name": "baseUrl",
+   "signal": "api:http"
+  },
+  {
+   "owner": "Lcom/android/volley/RequestQueue;",
+   "name": "add",
+   "signal": "api:http"
+  },
+  {
+   "owner": "Ljava/io/FileInputStream;",
+   "name": "<init>",
+   "signal": "api:file_read"
+  },
+  {
+   "owner": "Ljava/io/FileReader;",
+   "name": "<init>",
+   "signal": "api:file_read"
+  },
+  {
+   "owner": "Landroid/os/Environment;",
+   "name": "getExternalStorageDirectory",
+   "signal": "api:file_read"
+  },
+  {
+   "owner": "Landroid/os/Environment;",
+   "name": "getExternalStoragePublicDirectory",
+   "signal": "api:file_read"
+  },
+  {
+   "owner": "Landroid/webkit/WebView;",
+   "name": "addJavascriptInterface",
+   "signal": "api:WebView.addJavascriptInterface"
+  },
+  {
+   "owner": "Landroidx/work/WorkManager;",
+   "name": "enqueue",
+   "signal": "api:WorkManager"
+  },
+  {
+   "owner": "Landroidx/work/WorkManager;",
+   "name": "enqueueUniquePeriodicWork",
+   "signal": "api:WorkManager"
+  },
+  {
+   "owner": "Landroidx/work/WorkManager;",
+   "name": "enqueueUniqueWork",
+   "signal": "api:WorkManager"
+  },
+  {
+   "owner": "Landroid/app/job/JobScheduler;",
+   "name": "schedule",
+   "signal": "api:JobScheduler"
+  },
+  {
+   "owner": "Ldalvik/system/DexClassLoader;",
+   "name": "<init>",
+   "signal": "x:loader"
+  },
+  {
+   "owner": "Ldalvik/system/InMemoryDexClassLoader;",
+   "name": "<init>",
+   "signal": "x:loader"
+  },
+  {
+   "owner": "Ldalvik/system/PathClassLoader;",
+   "name": "<init>",
+   "signal": "x:loader"
+  },
+  {
+   "owner": "Landroid/content/pm/PackageManager;",
+   "name": "setComponentEnabledSetting",
+   "signal": "x:component_state"
+  },
+  {
+   "owner": "Landroid/webkit/WebView;",
+   "name": "loadUrl",
+   "signal": "x:webview_js"
+  },
+  {
+   "owner": "Landroid/webkit/WebView;",
+   "name": "evaluateJavascript",
+   "signal": "x:webview_js"
+  },
+  {
+   "owner": "Landroid/webkit/WebView;",
+   "name": "loadData",
+   "signal": "x:webview_js"
+  },
+  {
+   "owner": "Landroid/webkit/WebView;",
+   "name": "loadDataWithBaseURL",
+   "signal": "x:webview_js"
+  },
+  {
+   "owner": "Landroid/webkit/WebView;",
+   "name": "setVisibility",
+   "signal": "x:set_visibility"
+  },
+  {
+   "owner": "Landroid/media/MediaRecorder;",
+   "name": "start",
+   "signal": "x:sensor"
+  },
+  {
+   "owner": "Landroid/media/AudioRecord;",
+   "name": "startRecording",
+   "signal": "x:sensor"
+  },
+  {
+   "owner": "Landroid/hardware/camera2/CameraManager;",
+   "name": "openCamera",
+   "signal": "x:sensor"
+  },
+  {
+   "owner": "Landroid/location/LocationManager;",
+   "name": "requestLocationUpdates",
+   "signal": "x:location"
+  },
+  {
+   "owner": "Landroid/location/LocationManager;",
+   "name": "getLastKnownLocation",
+   "signal": "x:location"
+  },
+  {
+   "owner": "Lcom/google/android/gms/location/FusedLocationProviderClient;",
+   "name": "requestLocationUpdates",
+   "signal": "x:location"
+  },
+  {
+   "owner": "Lcom/google/android/gms/location/FusedLocationProviderClient;",
+   "name": "getLastLocation",
+   "signal": "x:location"
+  },
+  {
+   "owner": "Ljava/io/File;",
+   "name": "*",
+   "signal": "x:sensitive_io"
+  },
+  {
+   "owner": "Landroid/os/Environment;",
+   "name": "*",
+   "signal": "x:sensitive_io"
+  },
+  {
+   "owner": "Landroid/content/ClipboardManager;",
+   "name": "*",
+   "signal": "x:sensitive_io"
+  }
+ ]
+}

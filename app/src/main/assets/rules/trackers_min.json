@@ -1,0 +1,86 @@
+{
+ "trackers": {
+  "google_analytics": [
+   "com.google.android.gms.analytics.",
+   "com.google.firebase.analytics."
+  ],
+  "crashlytics": [
+   "com.google.firebase.crashlytics.",
+   "com.crashlytics."
+  ],
+  "google_ads": [
+   "com.google.android.gms.ads."
+  ],
+  "appsflyer": [
+   "com.appsflyer."
+  ],
+  "adjust": [
+   "com.adjust.sdk."
+  ],
+  "facebook": [
+   "com.facebook.ads.",
+   "com.facebook.appevents."
+  ],
+  "unity_ads": [
+   "com.unity3d.ads.",
+   "com.unity3d.services."
+  ],
+  "applovin": [
+   "com.applovin."
+  ],
+  "ironsource": [
+   "com.ironsource."
+  ],
+  "vungle": [
+   "com.vungle."
+  ],
+  "chartboost": [
+   "com.chartboost."
+  ],
+  "inmobi": [
+   "com.inmobi."
+  ],
+  "mintegral": [
+   "com.mbridge.",
+   "com.mintegral."
+  ],
+  "pangle": [
+   "com.bytedance.sdk.openadsdk."
+  ],
+  "branch": [
+   "io.branch."
+  ],
+  "onesignal": [
+   "com.onesignal."
+  ],
+  "mixpanel": [
+   "com.mixpanel."
+  ],
+  "amplitude": [
+   "com.amplitude."
+  ],
+  "segment": [
+   "com.segment.analytics."
+  ],
+  "sentry": [
+   "io.sentry."
+  ],
+  "bugsnag": [
+   "com.bugsnag."
+  ],
+  "braze": [
+   "com.braze.",
+   "com.appboy."
+  ],
+  "clevertap": [
+   "com.clevertap."
+  ],
+  "moengage": [
+   "com.moengage."
+  ],
+  "yandex_metrica": [
+   "com.yandex.metrica.",
+   "io.appmetrica."
+  ]
+ }
+}

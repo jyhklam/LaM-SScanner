@@ -1,0 +1,684 @@
+{
+ "schema": "sscanner.rules/1.3",
+ "weightsVersion": "1.2",
+ "tiers": [
+  {
+   "id": "LOW",
+   "min": 0,
+   "max": 24,
+   "label": "Low risk"
+  },
+  {
+   "id": "CAUTION",
+   "min": 25,
+   "max": 59,
+   "label": "Caution"
+  },
+  {
+   "id": "HIGH",
+   "min": 60,
+   "max": 100,
+   "label": "High risk"
+  }
+ ],
+ "clamp": {
+  "min": 0,
+  "max": 100
+ },
+ "rules": [
+  {
+   "id": "CRIT_DISGUISED_EXEC",
+   "points": 95,
+   "severity": "CRITICAL",
+   "kind": "single",
+   "when": "attach:disguised_exec",
+   "title": "Disguised program",
+   "why": "This file pretends to be a document, but it is really a program or script that runs commands.",
+   "next": "Don't open or install it. Delete the file.",
+   "suppresses": [
+    "CRIT_ZIP_DANGEROUS"
+   ]
+  },
+  {
+   "id": "CRIT_CERT_MISMATCH",
+   "points": 90,
+   "severity": "CRITICAL",
+   "kind": "single",
+   "when": "sign:mismatch",
+   "title": "Signed by someone else",
+   "why": "This copy is not signed by the same developer as the version you trust. Modded or hijacked apps look like this.",
+   "next": "Don't install it. Get the app from its official source."
+  },
+  {
+   "id": "CRIT_RAT_COMBO",
+   "points": 90,
+   "severity": "CRITICAL",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "api:MediaProjection",
+     {
+      "any": [
+       "api:Accessibility.getRootInActiveWindow",
+       "api:Accessibility.dispatchGesture",
+       "api:Accessibility.performGlobalAction"
+      ]
+     }
+    ]
+   },
+   "title": "Can watch and control your phone",
+   "why": "It can record your screen and tap buttons for you — the tools used for remote-control scams.",
+   "next": "Don't install it. Never let a caller talk you into installing an app."
+  },
+  {
+   "id": "CRIT_AUTO_INSTALL_DROP",
+   "points": 90,
+   "severity": "CRITICAL",
+   "kind": "combo",
+   "when": {
+    "all": [
+     {
+      "any": [
+       "perm:REQUEST_INSTALL_PACKAGES",
+       "api:PackageInstaller.createSession"
+      ]
+     },
+     {
+      "any": [
+       "svc:accessibility",
+       "api:Accessibility.dispatchGesture",
+       "api:AccessibilityNode.performAction"
+      ]
+     }
+    ]
+   },
+   "title": "Can secretly install other apps",
+   "why": "It can install more apps and press the 'Install' button by itself behind a fake loading screen.",
+   "next": "Don't install it.",
+   "suppresses": [
+    "MED_INSTALL_PKGS",
+    "HIGH_SESSION_DROPPER"
+   ]
+  },
+  {
+   "id": "CRIT_NFC_RELAY",
+   "points": 85,
+   "severity": "CRITICAL",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "perm:NFC",
+     {
+      "any": [
+       "svc:hce",
+       "api:IsoDep"
+      ]
+     },
+     {
+      "any": [
+       "api:WebSocket",
+       "api:Socket"
+      ]
+     }
+    ]
+   },
+   "title": "Can relay your card taps",
+   "why": "It can pass your contactless card or phone-payment taps to a remote server ('ghost tapping').",
+   "next": "Don't install it unless this is a wallet app you chose from an official store. Never tap your card on your phone for an app.",
+   "suppresses": [
+    "LOW_INTERNET"
+   ]
+  },
+  {
+   "id": "CRIT_BANK_OVERLAY",
+   "points": 85,
+   "severity": "CRITICAL",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "svc:accessibility",
+     "perm:SYSTEM_ALERT_WINDOW",
+     {
+      "any": [
+       "perm:INTERNET",
+       "api:WebView.addJavascriptInterface"
+      ]
+     }
+    ]
+   },
+   "title": "Can take over your banking apps",
+   "why": "It can read your screen and draw fake login pages on top of your bank app.",
+   "next": "Don't install it. Banks and couriers never send apps by WhatsApp.",
+   "suppresses": [
+    "LOW_INTERNET"
+   ]
+  },
+  {
+   "id": "CRIT_SDK_JS_BRIDGE",
+   "points": 80,
+   "severity": "CRITICAL",
+   "kind": "single",
+   "when": "sdk:jsbridge_sensitive",
+   "title": "Hidden add-on can read your files",
+   "why": "A third-party add-on inside the app lets web pages read your files or clipboard.",
+   "next": "Avoid this app or this version; look for an alternative."
+  },
+  {
+   "id": "CRIT_ADB_WIRELESS_HIJACK",
+   "points": 80,
+   "severity": "CRITICAL",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "intent:APPLICATION_DEVELOPMENT_SETTINGS",
+     {
+      "any": [
+       "str:loopback",
+       "api:Runtime.exec"
+      ]
+     }
+    ]
+   },
+   "title": "Tries to use Developer Options against you",
+   "why": "It pushes you to Developer Options / Wireless debugging and can then control the phone from inside.",
+   "next": "Don't install it. Keep Wireless debugging off."
+  },
+  {
+   "id": "CRIT_SDK_DYN_LOAD",
+   "points": 75,
+   "severity": "CRITICAL",
+   "kind": "single",
+   "when": {
+    "any": [
+     "sdk:dexloader",
+     "sdk:hidden_webview"
+    ]
+   },
+   "title": "Hidden add-on loads extra code",
+   "why": "A third-party add-on can download and run new code later, or runs invisible web pages.",
+   "next": "Avoid this app; what it does can change after you install it."
+  },
+  {
+   "id": "CRIT_HIDDEN_ASSET_DROP",
+   "points": 75,
+   "severity": "CRITICAL",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "asset:hidden_payload",
+     {
+      "any": [
+       "api:dexloader",
+       "perm:REQUEST_INSTALL_PACKAGES"
+      ]
+     }
+    ]
+   },
+   "title": "Hides another app inside",
+   "why": "It carries a hidden app or encrypted code and the means to run or install it.",
+   "next": "Don't install it.",
+   "suppresses": [
+    "MED_INSTALL_PKGS",
+    "HIGH_FIRST_PARTY_DROP"
+   ]
+  },
+  {
+   "id": "CRIT_FAKE_VPN_BLIND",
+   "points": 70,
+   "severity": "CRITICAL",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "api:VpnService.Builder",
+     {
+      "any": [
+       "str:com.android.vending",
+       "perm:REQUEST_INSTALL_PACKAGES"
+      ]
+     }
+    ]
+   },
+   "title": "Fake VPN that blinds protection",
+   "why": "It sets up a VPN that can block Google Play Protect while installing other apps.",
+   "next": "Don't install it. Use only well-known VPN apps.",
+   "suppresses": [
+    "MED_VPN_SERVICE_UNEXP",
+    "MED_INSTALL_PKGS"
+   ]
+  },
+  {
+   "id": "CRIT_BADPACK_TAMPER",
+   "points": 65,
+   "severity": "CRITICAL",
+   "kind": "single",
+   "when": {
+    "any": [
+     "zip:tamper",
+     "axml:tamper"
+    ]
+   },
+   "title": "File is deliberately damaged",
+   "why": "The package is built in a contradictory way that breaks scanners but still installs — a known malware trick.",
+   "next": "Don't install it."
+  },
+  {
+   "id": "CRIT_ZIP_DANGEROUS",
+   "points": 65,
+   "severity": "CRITICAL",
+   "kind": "single",
+   "when": "attach:zip_dangerous",
+   "title": "Archive hides a program",
+   "why": "This ZIP contains a program or script (for example .exe, .vbs or .apk).",
+   "next": "Don't extract it. Delete the file."
+  },
+  {
+   "id": "HIGH_SESSION_DROPPER",
+   "points": 55,
+   "severity": "HIGH",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "api:PackageInstaller.createSession",
+     {
+      "any": [
+       "perm:INTERNET",
+       "api:DownloadManager"
+      ]
+     }
+    ]
+   },
+   "title": "Can download and install apps",
+   "why": "It can fetch another app from the internet and start installing it.",
+   "next": "Only keep this if it is an app store or updater you trust.",
+   "suppresses": [
+    "MED_INSTALL_PKGS",
+    "LOW_INTERNET"
+   ]
+  },
+  {
+   "id": "HIGH_FCM_C2_COMBO",
+   "points": 55,
+   "severity": "HIGH",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "svc:fcm",
+     {
+      "any": [
+       "perm:READ_SMS",
+       "perm:READ_CALL_LOG",
+       "api:ClipboardManager.getPrimaryClip",
+       "api:file_read"
+      ]
+     }
+    ]
+   },
+   "title": "Can be woken remotely to collect data",
+   "why": "Hidden push messages can wake it, and it can read your SMS, call log, clipboard or files.",
+   "next": "Check whether this kind of app really needs that access before installing."
+  },
+  {
+   "id": "HIGH_OTP_EXFIL",
+   "points": 55,
+   "severity": "HIGH",
+   "kind": "combo",
+   "when": {
+    "all": [
+     {
+      "any": [
+       "perm:RECEIVE_SMS",
+       "perm:READ_SMS"
+      ]
+     },
+     {
+      "any": [
+       "api:http",
+       "endpoint:raw_ip"
+      ]
+     }
+    ]
+   },
+   "title": "Can steal SMS codes (OTP)",
+   "why": "It reads your text messages and can send them to a server on the internet.",
+   "next": "Don't install it unless it is your SMS app. Never share TAC/OTP codes.",
+   "suppresses": [
+    "LOW_INTERNET"
+   ]
+  },
+  {
+   "id": "HIGH_BG_SENSOR_SPY",
+   "points": 55,
+   "severity": "HIGH",
+   "kind": "single",
+   "when": "bg:sensor",
+   "title": "Records in the background",
+   "why": "It can use the microphone, camera or your location while you are not using the app.",
+   "next": "Install only if you understand why it needs this."
+  },
+  {
+   "id": "HIGH_SMS_CALL_ABUSE",
+   "points": 50,
+   "severity": "HIGH",
+   "kind": "combo",
+   "when": {
+    "all": [
+     {
+      "any": [
+       "api:SmsManager.sendTextMessage",
+       "svc:call_screening"
+      ]
+     },
+     "perm:INTERNET"
+    ]
+   },
+   "title": "Can send SMS or intercept calls",
+   "why": "It can send text messages (which may cost money) or screen your calls, and it is online.",
+   "next": "Install only if this is your SMS or call-blocking app.",
+   "suppresses": [
+    "LOW_INTERNET"
+   ]
+  },
+  {
+   "id": "HIGH_BG_EXFIL",
+   "points": 50,
+   "severity": "HIGH",
+   "kind": "combo",
+   "when": {
+    "all": [
+     {
+      "any": [
+       "recv:BOOT_COMPLETED",
+       "dex:sticky"
+      ]
+     },
+     {
+      "any": [
+       "api:file_read",
+       "api:sms_read",
+       "api:ClipboardManager.getPrimaryClip"
+      ]
+     },
+     "api:http"
+    ]
+   },
+   "title": "Collects data in the background",
+   "why": "It starts by itself, reads your files, messages or clipboard and uploads data.",
+   "next": "Be careful; check what the app is for."
+  },
+  {
+   "id": "HIGH_NOTIF_WORM",
+   "points": 50,
+   "severity": "HIGH",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "svc:notification_listener",
+     "perm:INTERNET"
+    ]
+   },
+   "title": "Reads all your notifications",
+   "why": "It can read every notification — including WhatsApp messages and OTP codes — and is online.",
+   "next": "Install only if this is a trusted watch or notification app.",
+   "suppresses": [
+    "LOW_INTERNET"
+   ]
+  },
+  {
+   "id": "HIGH_SELF_HIDE",
+   "points": 50,
+   "severity": "HIGH",
+   "kind": "single",
+   "when": "dex:self_hide",
+   "title": "Hides its own icon",
+   "why": "After you open it once, it can remove itself from your app list so you can't find it.",
+   "next": "Don't install it."
+  },
+  {
+   "id": "HIGH_FIRST_PARTY_DROP",
+   "points": 45,
+   "severity": "HIGH",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "fp:dexloader",
+     "perm:INTERNET"
+    ]
+   },
+   "title": "Loads extra code later",
+   "why": "The app can download and run new code after installation.",
+   "next": "Be careful; its behaviour can change after you install it.",
+   "suppresses": [
+    "LOW_INTERNET"
+   ]
+  },
+  {
+   "id": "HIGH_STARTUP_REDIRECT",
+   "points": 45,
+   "severity": "HIGH",
+   "kind": "single",
+   "when": "startup:settings_redirect",
+   "title": "Pushes you into risky settings",
+   "why": "As soon as it opens, it sends you to sensitive settings such as Accessibility or 'Install unknown apps'.",
+   "next": "Don't grant those settings to apps you got from a chat."
+  },
+  {
+   "id": "HIGH_WEBHOOK_C2",
+   "points": 45,
+   "severity": "HIGH",
+   "kind": "single",
+   "when": {
+    "any": [
+     "endpoint:webhook",
+     "endpoint:raw_ip"
+    ]
+   },
+   "title": "Reports to a hidden server",
+   "why": "It contains a Telegram/Discord bot address or a bare IP address used to send data out.",
+   "next": "Be careful; real apps rarely talk to bare IP addresses."
+  },
+  {
+   "id": "HIGH_FOREIGN_STARTUP",
+   "points": 40,
+   "severity": "HIGH",
+   "kind": "single",
+   "when": "manifest:foreign_startup",
+   "title": "Wrapped by someone else",
+   "why": "The code that starts first belongs to a different developer than the app's name — typical of modded apps.",
+   "next": "Get the app from the official developer instead."
+  },
+  {
+   "id": "MED_PDF_ACTIVE",
+   "points": 30,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": "attach:pdf_active",
+   "title": "PDF contains actions",
+   "why": "This PDF can run scripts, open things automatically, or carries hidden files.",
+   "next": "Open it only in a safe viewer, or ask the sender."
+  },
+  {
+   "id": "MED_VPN_SERVICE_UNEXP",
+   "points": 30,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": "svc:vpn",
+   "title": "Can see your internet traffic",
+   "why": "The app includes a VPN service, which can see or redirect your internet traffic.",
+   "next": "Fine for VPN or firewall apps; unexpected for anything else."
+  },
+  {
+   "id": "MED_ALL_FILES",
+   "points": 25,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": "perm:MANAGE_EXTERNAL_STORAGE",
+   "title": "Wants access to all your files",
+   "why": "It asks to read and change every file on your phone.",
+   "next": "Fine for file managers and backup apps; otherwise refuse."
+  },
+  {
+   "id": "MED_INSTALL_PKGS",
+   "points": 25,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": "perm:REQUEST_INSTALL_PACKAGES",
+   "title": "Can install other apps",
+   "why": "It can ask to install other apps.",
+   "next": "Fine for app stores and updaters; unexpected for others."
+  },
+  {
+   "id": "MED_DEBUG_BUILD",
+   "points": 25,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": {
+    "any": [
+     "manifest:debuggable",
+     "sign:debug_key"
+    ]
+   },
+   "title": "Test build, not a release",
+   "why": "It is a developer test build or signed with a public test key anyone can use.",
+   "next": "Prefer the official release."
+  },
+  {
+   "id": "MED_NATIVE_SHELL",
+   "points": 25,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": "native:shell",
+   "title": "Hidden system commands",
+   "why": "Its compiled code mentions system shell, root or input-capture commands.",
+   "next": "Be careful with apps that don't need deep system access."
+  },
+  {
+   "id": "MED_OBFUSCATION",
+   "points": 20,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": "dex:obfuscation",
+   "title": "Heavily disguised code",
+   "why": "Its code is scrambled or packed so it is hard to inspect.",
+   "next": "Common in some legitimate apps, but it hides what the app does."
+  },
+  {
+   "id": "MED_WEAK_TLS",
+   "points": 20,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": "dex:trust_all",
+   "title": "Weak connection security",
+   "why": "It accepts any security certificate, so others on your Wi-Fi could read its traffic.",
+   "next": "Avoid using it on public Wi-Fi."
+  },
+  {
+   "id": "MED_CLEARTEXT_IPC",
+   "points": 15,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": {
+    "any": [
+     "manifest:cleartext",
+     "manifest:exported_unprotected"
+    ]
+   },
+   "title": "Loose security settings",
+   "why": "It allows unencrypted connections or lets other apps call into it without permission.",
+   "next": "Minor on its own."
+  },
+  {
+   "id": "MED_V1_SIGNING",
+   "points": 15,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": "sign:v1_only",
+   "title": "Old signature format",
+   "why": "It uses only the oldest signing scheme, which is easier to tamper with.",
+   "next": "Prefer a newer version from the official source."
+  },
+  {
+   "id": "LOW_BG_SYNC",
+   "points": 5,
+   "severity": "LOW",
+   "kind": "single",
+   "when": {
+    "any": [
+     "api:WorkManager",
+     "api:JobScheduler"
+    ]
+   },
+   "title": "Runs scheduled background tasks",
+   "why": "It can run tasks in the background on a schedule.",
+   "next": "Normal for most apps."
+  },
+  {
+   "id": "LOW_ALLOW_BACKUP",
+   "points": 5,
+   "severity": "LOW",
+   "kind": "single",
+   "when": "manifest:allow_backup",
+   "title": "App data can be backed up",
+   "why": "Its data can be copied out by backups.",
+   "next": "Normal for most apps."
+  },
+  {
+   "id": "LOW_TRACKER_SDK",
+   "points": 3,
+   "severity": "LOW",
+   "kind": "perMatch",
+   "when": "tracker:*",
+   "title": "Contains trackers",
+   "why": "It includes analytics or advertising add-ons.",
+   "next": "Normal for free apps; affects privacy.",
+   "cap": 15
+  },
+  {
+   "id": "LOW_INTERNET",
+   "points": 2,
+   "severity": "LOW",
+   "kind": "single",
+   "when": "perm:INTERNET",
+   "title": "Uses the internet",
+   "why": "It can connect to the internet.",
+   "next": "Normal for most apps."
+  }
+ ],
+ "info": [
+  {
+   "id": "INFO_NO_LAUNCHER",
+   "when": "manifest:no_launcher",
+   "title": "No app icon",
+   "why": "It has no icon in your app list. Normal for some helper and system apps; unusual for an app someone sent you."
+  },
+  {
+   "id": "INFO_AUTOSTART",
+   "when": "recv:*",
+   "title": "Starts automatically",
+   "why": "It can start on its own, for example after the phone restarts or when an SMS arrives."
+  },
+  {
+   "id": "INFO_HERMES",
+   "when": "asset:hermes",
+   "title": "Uses a JavaScript bundle",
+   "why": "Part of its logic is in a React Native/Hermes bundle, which this scan doesn't fully inspect."
+  },
+  {
+   "id": "INFO_DEVICE_ADMIN",
+   "when": "svc:device_admin",
+   "title": "Can become device admin",
+   "why": "If you allow it, it can lock the screen and resist being uninstalled."
+  },
+  {
+   "id": "INFO_HCE_PAYMENT",
+   "when": "manifest:hce_payment",
+   "title": "Registers as a tap-to-pay app",
+   "why": "It can act as a payment card for NFC taps."
+  },
+  {
+   "id": "INFO_SYNC_ADAPTER",
+   "when": "svc:sync_adapter",
+   "title": "Uses account sync",
+   "why": "It can run periodically through Android's account sync."
+  }
+ ]
+}

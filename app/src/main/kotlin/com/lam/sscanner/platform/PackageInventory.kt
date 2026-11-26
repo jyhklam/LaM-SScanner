@@ -1,0 +1,104 @@
+package com.lam.sscanner.platform
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import com.lam.sscanner.engine.io.Hashing
+
+data class InstalledApp(
+    val packageName: String,
+    val label: String,
+    val versionName: String?,
+    val versionCode: Long,
+    val firstInstall: Long,
+    val lastUpdate: Long,
+    val installer: String?,
+    val isSystem: Boolean,
+    val hasLauncher: Boolean,
+    val signerSha256: List<String>,
+    val lineage: List<String>,
+    val sourceDir: String?,
+    val splitSourceDirs: List<String>,
+)
+
+object InstallerLabels {
+    private val KNOWN = mapOf(
+        "com.android.vending" to "Play Store",
+        "com.google.android.packageinstaller" to "Package installer (sideloaded)",
+        "com.android.packageinstaller" to "Package installer (sideloaded)",
+        "com.hihonor.appmarket" to "HONOR App Market",
+        "com.huawei.appmarket" to "Huawei AppGallery",
+        "com.sec.android.app.samsungapps" to "Galaxy Store",
+        "org.fdroid.fdroid" to "F-Droid",
+        "com.lam.sscanner" to "LaM-SScanner",
+    )
+    fun label(installer: String?): String = when (installer) {
+        null, "" -> "Installer unknown"
+        else -> KNOWN[installer] ?: installer
+    }
+    fun isPlayStore(installer: String?) = installer == "com.android.vending"
+}
+
+/** Lists packages visible to this user/profile (QUERY_ALL_PACKAGES), including system apps and apps without icons. */
+class PackageInventory(private val ctx: Context) {
+    private val pm: PackageManager get() = ctx.packageManager
+
+    fun list(): List<InstalledApp> {
+        val packages: List<PackageInfo> = if (Build.VERSION.SDK_INT >= 33) {
+            pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(signingFlag().toLong()))
+        } else {
+            @Suppress("DEPRECATION") pm.getInstalledPackages(signingFlag())
+        }
+        return packages.mapNotNull { runCatching { toApp(it) }.getOrNull() }
+    }
+
+    fun get(packageName: String): InstalledApp? = runCatching {
+        val info = if (Build.VERSION.SDK_INT >= 33) pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(signingFlag().toLong()))
+        else @Suppress("DEPRECATION") pm.getPackageInfo(packageName, signingFlag())
+        toApp(info)
+    }.getOrNull()
+
+    @Suppress("DEPRECATION")
+    private fun signingFlag(): Int = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+
+    private fun toApp(p: PackageInfo): InstalledApp {
+        val ai: ApplicationInfo? = p.applicationInfo
+        val (signers, lineage) = signers(p)
+        return InstalledApp(
+            packageName = p.packageName,
+            label = ai?.loadLabel(pm)?.toString() ?: p.packageName,
+            versionName = p.versionName,
+            versionCode = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else @Suppress("DEPRECATION") p.versionCode.toLong(),
+            firstInstall = p.firstInstallTime,
+            lastUpdate = p.lastUpdateTime,
+            installer = installer(p.packageName),
+            isSystem = ai != null && (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+            hasLauncher = pm.getLaunchIntentForPackage(p.packageName) != null,
+            signerSha256 = signers,
+            lineage = lineage,
+            sourceDir = ai?.sourceDir,
+            splitSourceDirs = ai?.splitSourceDirs?.toList().orEmpty(),
+        )
+    }
+
+    private fun installer(pkg: String): String? = runCatching {
+        if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).installingPackageName
+        else @Suppress("DEPRECATION") pm.getInstallerPackageName(pkg)
+    }.getOrNull()
+
+    @Suppress("DEPRECATION")
+    private fun signers(p: PackageInfo): Pair<List<String>, List<String>> {
+        if (Build.VERSION.SDK_INT >= 28) {
+            val si = p.signingInfo ?: return emptyList<String>() to emptyList()
+            return if (si.hasMultipleSigners()) {
+                si.apkContentsSigners.map { Hashing.sha256Hex(it.toByteArray()) } to emptyList()
+            } else {
+                val history = si.signingCertificateHistory?.map { Hashing.sha256Hex(it.toByteArray()) }.orEmpty()
+                listOfNotNull(history.lastOrNull()) to history
+            }
+        }
+        return p.signatures?.map { Hashing.sha256Hex(it.toByteArray()) }.orEmpty() to emptyList()
+    }
+}

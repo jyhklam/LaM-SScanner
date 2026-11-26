@@ -1,0 +1,50 @@
+package com.lam.sscanner.data.db
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "scans")
+data class ScanRecordEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val createdAt: Long,
+    val kind: String,
+    val displayName: String,
+    val source: String,
+    val sha256: String?,
+    val score: Int,
+    val tier: String,
+    val headline: String,
+    val coverageComplete: Boolean,
+    val reportJson: String,
+    val sourceUri: String?,
+    val packageName: String?,
+)
+
+/** Link history keeps only scheme + host (+ "/…"), never full paths, queries or tokens. */
+@Entity(tableName = "links")
+data class LinkRecordEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val createdAt: Long,
+    val storedForm: String,
+    val verdict: String,
+    val reasons: String,
+)
+
+@Entity(tableName = "baseline")
+data class BaselineEntity(
+    @PrimaryKey val packageName: String,
+    val label: String,
+    val versionCode: Long,
+    val versionName: String?,
+    val signerSha256: String,
+    val installer: String?,
+    val firstInstall: Long,
+    val lastUpdate: Long,
+    val savedAt: Long,
+)
+
+@Entity(tableName = "expected_rules", primaryKeys = ["packageName", "ruleId"])
+data class ExpectedRuleEntity(val packageName: String, val ruleId: String, val createdAt: Long)
+
+@Entity(tableName = "trusted_signers", primaryKeys = ["packageName", "sha256"])
+data class TrustedSignerEntity(val packageName: String, val sha256: String, val createdAt: Long)

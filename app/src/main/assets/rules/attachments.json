@@ -1,0 +1,6 @@
+{
+ "dangerousExtensions": ["vbs","vbe","js","jse","wsf","wsh","bat","cmd","ps1","exe","msi","scr","pif","lnk","hta","com","cpl","jar","apk","xapk","apks","apkm","iso","img","vhd"],
+ "documentExtensions": ["pdf","doc","docx","xls","xlsx","ppt","pptx","jpg","jpeg","png","gif","txt","rtf","csv","odt","mp4","mp3","heic","webp"],
+ "scriptMarkers": ["WScript.Shell","CreateObject(","powershell","cmd.exe","bitsadmin","curl ","eval(","ActiveXObject","Invoke-Expression","FromBase64String","mshta"],
+ "pdfActiveTags": ["/JavaScript","/JS","/OpenAction","/AA","/Launch","/EmbeddedFile"]
+}

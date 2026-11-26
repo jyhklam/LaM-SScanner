@@ -1,0 +1,14 @@
+{
+ "startupRedirects": [
+  "android.settings.ACCESSIBILITY_SETTINGS",
+  "android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+  "android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION",
+  "android.settings.action.MANAGE_OVERLAY_PERMISSION",
+  "android.settings.MANAGE_UNKNOWN_APP_SOURCES"
+ ],
+ "developerSettings": [
+  "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
+  "com.android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
+  "android.settings.ADB_WIFI_SETTINGS"
+ ]
+}

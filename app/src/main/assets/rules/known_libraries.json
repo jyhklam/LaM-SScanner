@@ -1,0 +1,28 @@
+{
+ "prefixes": [
+  "androidx.",
+  "android.support.",
+  "kotlin.",
+  "kotlinx.",
+  "com.google.android.gms.",
+  "com.google.firebase.",
+  "com.google.android.material.",
+  "com.google.android.play.",
+  "com.google.gson.",
+  "com.google.common.",
+  "com.google.protobuf.",
+  "okhttp3.",
+  "okio.",
+  "retrofit2.",
+  "com.squareup.",
+  "org.jetbrains.",
+  "org.intellij.",
+  "com.facebook.react.",
+  "com.facebook.hermes.",
+  "com.facebook.soloader.",
+  "j$.",
+  "io.reactivex.",
+  "com.bumptech.glide.",
+  "coil."
+ ]
+}
