@@ -41,7 +41,7 @@ class Dexlib2ReaderTest {
         val m2 = method(cls, "verify", "Z", listOf(ImmutableInstruction11n(Opcode.CONST_4, 1, 1), ImmutableInstruction11x(Opcode.RETURN, 1)))
         val def = ImmutableClassDef(cls, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", listOf("Ljavax/net/ssl/HostnameVerifier;"),
             null, emptyList(), emptyList(), listOf(m1, m2))
-        val f = File.createTempFile("t", ".dex")
+        val f = File.createTempFile("am-dex", ".dex")
         DexPool.writeTo(f.path, ImmutableDexFile(Opcodes.getDefault(), listOf(def)))
         val seen = mutableListOf<DexClass>()
         Dexlib2Reader().read(f.readBytes()) { seen += it }
