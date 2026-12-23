@@ -58,6 +58,15 @@ class AppUpdater(private val ctx: Context, private val scope: CoroutineScope) {
                 val release = UpdateLogic.latestRelease(text)
                 if (release != null && UpdateLogic.isNewer(release, currentVersion)) UpdateState.Available(release)
                 else UpdateState.UpToDate(currentVersion)
+            } catch (e: HttpStatusException) {
+                UpdateState.Failed(
+                    when (e.code) {
+                        404 -> "GitHub can't show LaM-SScanner's releases. The repository must be Public for the app to see them."
+                        403, 429 -> "GitHub is limiting update checks right now. Try again in an hour."
+                        else -> "GitHub answered with error ${e.code}. Try again later."
+                    },
+                    null,
+                )
             } catch (e: Exception) {
                 UpdateState.Failed("Couldn't reach GitHub. Check your internet connection and try again.", null)
             }
@@ -148,7 +157,8 @@ class AppUpdater(private val ctx: Context, private val scope: CoroutineScope) {
         c.instanceFollowRedirects = true // GitHub downloads redirect to its own HTTPS file servers
         c.setRequestProperty("User-Agent", "LaM-SScanner-updater")
         c.setRequestProperty("Accept", if (url.startsWith("https://api.github.com/")) "application/vnd.github+json" else "application/octet-stream")
-        if (c.responseCode !in 200..299) { c.disconnect(); throw UpdateException("GitHub answered with error ${c.responseCode}.") }
+        val code = c.responseCode
+        if (code !in 200..299) { c.disconnect(); throw HttpStatusException(code) }
         if (c.url.protocol != "https") { c.disconnect(); throw UpdateException("Unexpected download location.") }
         return c.inputStream
     }
@@ -165,7 +175,8 @@ class AppUpdater(private val ctx: Context, private val scope: CoroutineScope) {
         out.toByteArray()
     }
 
-    private class UpdateException(message: String) : Exception(message)
+    private open class UpdateException(message: String) : Exception(message)
+    private class HttpStatusException(val code: Int) : UpdateException("GitHub answered with error $code.")
 
     private companion object {
         const val MAX_METADATA = 2 * 1024 * 1024
