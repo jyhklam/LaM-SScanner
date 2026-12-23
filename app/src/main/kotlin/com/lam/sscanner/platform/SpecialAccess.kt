@@ -22,7 +22,7 @@ class SpecialAccess(private val ctx: Context) {
 
     fun read(apps: List<InstalledApp>): AccessSnapshot = AccessSnapshot(
         accessibility = Power(runCatching { accessibilityOn() }.getOrNull(), declaring("android.accessibilityservice.AccessibilityService")),
-        deviceAdmin = Power(runCatching { adminsOn() }.getOrNull(), declaringReceiver(DevicePolicyManager.ACTION_DEVICE_ADMIN_ENABLED)),
+        deviceAdmin = Power(runCatching { adminsOn() }.getOrNull(), declaringReceiver(android.app.admin.DeviceAdminReceiver.ACTION_DEVICE_ADMIN_ENABLED)),
         notifications = Power(runCatching { NotificationManagerCompat.getEnabledListenerPackages(ctx).toSet() }.getOrNull(),
             declaring("android.service.notification.NotificationListenerService")),
         defaultSms = runCatching { Telephony.Sms.getDefaultSmsPackage(ctx) }.getOrNull(),
