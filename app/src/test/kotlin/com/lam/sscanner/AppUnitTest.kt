@@ -8,8 +8,13 @@ import com.lam.sscanner.engine.report.TargetKind
 import com.lam.sscanner.engine.report.Tier
 import com.lam.sscanner.engine.rules.ScoreResult
 import com.lam.sscanner.intake.ShareReceiverActivity
+import com.lam.sscanner.data.db.toEntity
+import com.lam.sscanner.data.db.toRef
 import com.lam.sscanner.platform.InstallerLabels
+import com.lam.sscanner.platform.installSource
+import com.lam.sscanner.platform.observedRef
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppUnitTest {
@@ -29,5 +34,33 @@ class AppUnitTest {
         val r = ScanReport(TargetInfo(TargetKind.APK, "a.apk", "ab", 3, "WhatsApp"), ScoreResult(0, Tier.LOW, emptyList(), emptyList()),
             Coverage(emptyList()), "No suspicious indicators found", "com.x", "1", 1, null, null, emptyList(), 5)
         assertEquals(r, ReportCodec.decode(ReportCodec.encode(r)))
+    }
+
+    private fun app(installer: String?, initiator: String? = null) = com.lam.sscanner.platform.InstalledApp(
+        "com.maybank2u.life", "MAE", "1", 1, 1, 2, installer, false, true, listOf("bb", "aa"), listOf("aa", "bb"), null, emptyList(), initiator)
+
+    @Test fun officialRefRoundTrip() {
+        val ref = com.lam.sscanner.engine.identity.OfficialRef("com.maybank2u.life", "maybank", setOf("bb", "aa"), listOf("aa", "bb"), "MAE", 7, 10, 20)
+        val e = ref.toEntity()
+        assertEquals("aa,bb", e.signers)
+        assertEquals(ref, e.toRef())
+        assertEquals(ref.copy(brandId = null), ref.copy(brandId = null).toEntity().toRef())
+    }
+
+    @Test fun observedRefFromStoreApp() {
+        val r = app("com.android.vending").observedRef("maybank", 99)!!
+        assertEquals(setOf("aa", "bb"), r.signers)
+        assertEquals(99L, r.firstSeen)
+        assertEquals(null, app("com.random.store").observedRef("maybank", 99))
+        assertEquals(null, app("com.android.vending").copy(signerSha256 = emptyList()).observedRef("maybank", 99))
+    }
+
+    @Test fun installSourceFromInstalledApp() {
+        val s = app("com.android.vending").installSource { null }
+        assertEquals(com.lam.sscanner.engine.identity.InstallerKind.STORE, s.kind)
+        assertTrue(s.fromReferenceStore)
+        val w = app("com.google.android.packageinstaller", "com.random.cleaner").installSource { if (it == "com.random.cleaner") "Super Cleaner" else null }
+        assertEquals("Super Cleaner", w.initiatorLabel)
+        assertEquals(com.lam.sscanner.engine.identity.InstallerKind.OTHER_APP, w.kind)
     }
 }
