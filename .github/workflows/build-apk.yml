@@ -59,12 +59,30 @@ jobs:
           echo "Building LaM-SScanner $name (versionCode $code)" >> "$GITHUB_STEP_SUMMARY"
       - name: App unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
-      - name: Build debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }}
-      - name: Offline guard (merged manifest has no INTERNET)
+      - name: Build APK (signed with the permanent key when the LAMSS_* secrets are set)
+        env:
+          LAMSS_KEYSTORE_BASE64: ${{ secrets.LAMSS_KEYSTORE_BASE64 }}
+          LAMSS_KEYSTORE_PASSWORD: ${{ secrets.LAMSS_KEYSTORE_PASSWORD }}
+          LAMSS_KEY_ALIAS: ${{ secrets.LAMSS_KEY_ALIAS }}
+          LAMSS_KEY_PASSWORD: ${{ secrets.LAMSS_KEY_PASSWORD }}
+        run: |
+          if [ -n "$LAMSS_KEYSTORE_BASE64" ]; then
+            export LAMSS_KEYSTORE_FILE="$RUNNER_TEMP/lamss-release.jks"
+            echo "$LAMSS_KEYSTORE_BASE64" | base64 --decode > "$LAMSS_KEYSTORE_FILE"
+            echo "SIGNED=permanent" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No LAMSS_* signing secrets: this build uses a temporary key, so it can't update an installed copy in place."
+            echo "SIGNED=temporary" >> "$GITHUB_ENV"
+          fi
+          ./gradlew --no-daemon :app:assembleDebug -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }}
+          rm -f "$RUNNER_TEMP/lamss-release.jks"
+      - name: Permission guard (only the allowed permissions)
         run: bash scripts/check-apk-permissions.sh app/build/outputs/apk/debug/app-debug.apk
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
+      - name: Rename APK and write its fingerprint (SHA256SUMS.txt, used by the in-app updater)
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
+          sha256sum LaM-SScanner-v${{ steps.ver.outputs.name }}.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: LaM-SScanner-v${{ steps.ver.outputs.name }}
@@ -77,11 +95,14 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: LaM-SScanner v${{ steps.ver.outputs.name }}
           make_latest: true
-          files: LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
+          files: |
+            LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
+            SHA256SUMS.txt
           body: |
             LaM-SScanner v${{ steps.ver.outputs.name }} (build #${{ github.run_number }}, commit ${{ github.sha }}).
-            Offline: the APK has no internet permission (checked by CI before publishing).
-            Debug-signed test build. Download the APK below and install it on your phone.
+            Update from the app: Settings > App updates > Check for updates. Or download the APK below.
+            Scanning stays offline. The internet permission is used only for this update check.
+            Signing key: ${{ env.SIGNED }}.
 
   version-probe:
     runs-on: ubuntu-latest

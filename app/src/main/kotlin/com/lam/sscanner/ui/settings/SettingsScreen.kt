@@ -63,9 +63,11 @@ fun SettingsScreen(container: AppContainer) {
                 TextButton(onClick = { scope.launch { container.db.trust().removeExpected(e.packageName, e.ruleId) } }) { Text("Remove") }
             }
         }
+        SectionLabel("App updates")
+        UpdateSection(container)
         SectionLabel("About LaM-SScanner")
         SectionCard {
-            Text("Offline - nothing you scan leaves this phone. This app has no internet permission.", fontWeight = FontWeight.SemiBold)
+            Text("Scanning is offline - files, apps and links you check never leave this phone. The internet is used only when you tap Check for updates.", fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             val appVersion = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
             Text("Version $appVersion", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -73,6 +75,7 @@ fun SettingsScreen(container: AppContainer) {
             Spacer(Modifier.height(6.dp))
             Text("Permissions LaM-SScanner holds:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Text("- See installed apps (QUERY_ALL_PACKAGES): to list and scan the apps on this phone.", fontSize = 12.sp)
+            Text("- Internet (INTERNET): only to check GitHub for a new LaM-SScanner version and download it when you ask. Nothing you scan is sent.", fontSize = 12.sp)
             Text("- Install apps you approve (REQUEST_INSTALL_PACKAGES): only when you tap Install on a report; Android always asks you to confirm. LaM-SScanner's own rules would rate this power as Medium (+25), so it is shown here openly.", fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
             Text("A result describes the evidence found offline. It is never a guarantee that a file or link is safe.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

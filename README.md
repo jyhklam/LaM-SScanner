@@ -3,7 +3,8 @@
 An offline, non-root Android security scanner (spec v1.3, **Milestone 1**).
 Share an APK, file or link from WhatsApp to LaM-SScanner and read a plain-language report **before** you install or open anything.
 
-- **Offline:** the app has no internet permission. Nothing you scan leaves the phone. CI fails the build if `INTERNET` ever appears.
+- **Offline scanning:** files, apps and links you check never leave the phone. The scanning engine has no network code (CI checks this).
+- **Updates from GitHub:** Settings → App updates → **Check for updates**. This is the only use of the internet permission. The new APK is checked against the release's `SHA256SUMS.txt`, and Android asks you to confirm.
 - **APK & bundle scan** (.apk .xapk .apks .apkm): tampering (BadPack), manifest, code behaviour (dexlib2), native libraries, hidden payloads, signature (apksig), trackers and internet addresses (with hosts-file export).
 - **Attachments:** disguised programs, dangerous files inside ZIPs, active PDFs.
 - **Links:** real owner of the address, look-alike names, short links, Malaysian bank/courier/e-wallet impersonation. Nothing opens automatically.
@@ -35,6 +36,14 @@ Scores use the calibrated v1.2 weights in `app/src/main/assets/rules/`. Low 0–
 5. On GitHub, open the repo → **Actions** → the `build-apk` run.
 
 Later updates: when files change, GitHub Desktop shows them — write a short summary, click **Commit to main**, then **Push origin**.
+
+## Updating the app
+
+On the phone: **Settings → App updates → Check for updates → Download & update**, then confirm on Android's screen.
+
+In-place updates need every version signed with the same permanent key. CI uses it when these four repository
+secrets exist (GitHub → Settings → Secrets and variables → Actions): `LAMSS_KEYSTORE_BASE64` and `LAMSS_KEYSTORE_PASSWORD`
+(optional: `LAMSS_KEY_ALIAS`, default `lamss`; `LAMSS_KEY_PASSWORD`, default the keystore password). Without them a build uses a temporary key and can't update an installed copy.
 
 ## Getting the APK onto the phone
 
