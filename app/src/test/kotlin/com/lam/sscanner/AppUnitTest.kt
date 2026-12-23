@@ -81,4 +81,13 @@ class AppUnitTest {
     @Test fun emptyBaselineMeansNothingNew() {
         assertEquals(emptySet<String>(), com.lam.sscanner.data.repo.newSinceBaseline(listOf(app("x")), emptyList()))
     }
+
+    @Test fun appsSignedByLeavesOutSystemApps() {
+        val user = app("com.android.vending")
+        val system = user.copy(packageName = "com.hihonor.notes", isSystem = true)
+        val other = user.copy(packageName = "net.osmand.plus", signerSha256 = listOf("cc"))
+        assertEquals(setOf("com.maybank2u.life"), com.lam.sscanner.platform.appsSignedBy(listOf(user, system, other), "aa"))
+        assertEquals(setOf("net.osmand.plus"), com.lam.sscanner.platform.appsSignedBy(listOf(user, system, other), "cc"))
+        assertTrue(com.lam.sscanner.platform.appsSignedBy(listOf(user, system, other), "zz").isEmpty())
+    }
 }
