@@ -6,7 +6,6 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import com.lam.sscanner.engine.identity.InstallSource
-import com.lam.sscanner.engine.identity.InstallerKinds
 import com.lam.sscanner.engine.identity.OfficialRef
 import com.lam.sscanner.engine.io.Hashing
 
@@ -26,14 +25,16 @@ data class InstalledApp(
     val splitSourceDirs: List<String>,
     /** API 30+: the app that started the install (e.g. a browser, WhatsApp or a file manager). */
     val initiator: String? = null,
+    /** The initiator is a preinstalled system app (Phone Clone, restore, the system installer). */
+    val initiatorIsSystem: Boolean = false,
 )
 
 fun InstalledApp.installSource(labelOf: (String) -> String?): InstallSource =
-    InstallSource(installer, initiator, (initiator ?: installer)?.let(labelOf))
+    InstallSource(installer, initiator, (initiator ?: installer)?.let(labelOf), initiatorIsSystem)
 
 /** This app as a genuine reference, if Play Store / HONOR App Market installed it and its key is known. */
 fun InstalledApp.observedRef(brandId: String?, now: Long): OfficialRef? =
-    if (installer == null || installer !in InstallerKinds.referenceStores || signerSha256.isEmpty()) null
+    if (!InstallSource(installer, initiator).fromReferenceStore || signerSha256.isEmpty()) null
     else OfficialRef(packageName, brandId, signerSha256.toSet(), lineage, label, versionCode, now, now)
 
 object InstallerLabels {
@@ -96,8 +97,15 @@ class PackageInventory(private val ctx: Context) {
             sourceDir = ai?.sourceDir,
             splitSourceDirs = ai?.splitSourceDirs?.toList().orEmpty(),
             initiator = initiator,
+            initiatorIsSystem = initiator != null && isSystemApp(initiator),
         )
     }
+
+    private fun isSystemApp(pkg: String): Boolean = runCatching {
+        val ai = if (Build.VERSION.SDK_INT >= 33) pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
+        else @Suppress("DEPRECATION") pm.getApplicationInfo(pkg, 0)
+        (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+    }.getOrDefault(false)
 
     /** A known store name, else the installed app's own label, else null. */
     fun labelOf(pkg: String): String? = InstallerLabels.known(pkg) ?: runCatching {
