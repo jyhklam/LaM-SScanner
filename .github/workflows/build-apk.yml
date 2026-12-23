@@ -109,7 +109,7 @@ jobs:
             Update from the app: Settings > App updates > Check for updates. Or download the APK below.
             Scanning stays offline. The internet permission is used only for this update check.
             Signing key: ${{ env.SIGNED }}.
-            Known-malware list: ${{ env.KNOWN_MALWARE }}.
+            Known-malware list: ${{ env.KNOWN_MALWARE || 'not included' }}.
 
   version-probe:
     runs-on: ubuntu-latest

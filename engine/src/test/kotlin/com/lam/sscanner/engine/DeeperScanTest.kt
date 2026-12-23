@@ -141,4 +141,28 @@ class DeeperScanTest {
         assertTrue(awarded(r).toString(), "CRIT_KNOWN_MALWARE" in awarded(r))
         assertTrue(finding(r, "CRIT_KNOWN_MALWARE").evidence.single().evidence.contains("assets/x.bin"))
     }
+
+    // review fixes
+    @Test fun genuineBankAndOfficialSitesAreNotFake() {
+        val hosts = listOf("boost.ai", "www.boost.org", "api.game-boost.net", "s.hongleongconnect.my", "www.amonline.com.my",
+            "ebanking.bankislam.biz", "www.poslaju.com.my", "www.jtexpress.sg", "www.maybank2u.com.sg", "www.publicbankgroup.com",
+            "www.cimb.com.sg", "www.hasil.org.my", "semakan-hasil.example.my", "www.tngdigital.com", "www.pdrm.gov.my", "www.myeg.com")
+        for (h in hosts) {
+            val js = "a(\"https://$h/page\")".toByteArray()
+            assertFalse(h, "HIGH_FAKE_SITE" in awarded(scan(apk(pkg = "com.shop.app") { add("assets/index.android.bundle", js) })))
+        }
+    }
+
+    @Test fun malaysianStylePackageNamesDoNotSwitchTheFakeSiteCheckOff() {
+        val js = "a(\"https://tngdigital-verify.top/\")".toByteArray()
+        assertTrue("HIGH_FAKE_SITE" in awarded(scan(apk(pkg = "my.com.parcel.track") { add("assets/index.android.bundle", js) })))
+        val js2 = "a(\"https://cimbclicks-update.xyz/\")".toByteArray()
+        assertTrue("HIGH_FAKE_SITE" in awarded(scan(apk(pkg = "com.maybank2u.fake") { add("assets/index.android.bundle", js2) })))
+    }
+
+    @Test fun packersStoredInAssetsAreNamed() {
+        val r = scan(apk { add("assets/libjiagu_a64.so", ByteArray(64)) })
+        assertTrue(awarded(r).toString(), "MED_PACKER" in awarded(r))
+        assertFalse("MED_PACKER" in awarded(scan(apk { add("lib/arm64-v8a/libtuple_math.so", ByteArray(64)) })))
+    }
 }

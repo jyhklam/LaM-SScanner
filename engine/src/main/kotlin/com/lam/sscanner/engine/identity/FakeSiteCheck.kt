@@ -5,32 +5,42 @@ import com.lam.sscanner.engine.link.OfficialBrand
 import com.lam.sscanner.engine.report.Signal
 
 /**
- * Web addresses inside an app that use a Malaysian bank, e-wallet, courier or government name but aren't that
- * organisation's site, e.g. "maybank2u-secure-login.com" inside a "parcel tracking" app.
+ * Web addresses inside an app that dress up as a Malaysian bank, e-wallet, courier or government site, e.g.
+ * "maybank2u-secure-login.com" or "tngdigital-verify.top". Two things must both be true: a distinctive brand word,
+ * and a lure (a word like "login" or "verify", or a throwaway domain ending like .top). Plain brand sites in other
+ * countries or on other domains ("maybank2u.com.sg", "hongleongconnect.my") never count.
  */
 object FakeSiteCheck {
-    /** Banks, e-wallets, couriers and government. Shops and global tech brands are left out: their names are everywhere. */
-    private val CHECKED = setOf("maybank", "cimb", "publicbank", "rhb", "hongleong", "ambank", "bankislam", "bsn", "tng", "boost",
-        "pos", "jnt", "ninjavan", "gdex", "spx", "lhdn", "kwsp", "pdrm", "jpj", "bnm")
-    /** Brand words shorter than this ("pos", "tng", "rhb") also appear in normal host names. */
-    private const val MIN_WORD = 4
-    private const val MAX_SIGNALS_EVIDENCE = 3
+    /** Distinctive words only: short or ordinary ones ("pos", "boost", "hasil", "cimb") appear in genuine host names. */
+    private val BRAND_WORDS = linkedMapOf(
+        "maybank2u" to "Maybank", "maybank" to "Maybank", "cimbclicks" to "CIMB", "publicbank" to "Public Bank", "pbebank" to "Public Bank",
+        "rhbnow" to "RHB", "hongleong" to "Hong Leong Bank", "hlbconnect" to "Hong Leong Bank", "ambank" to "AmBank", "amonline" to "AmBank",
+        "bankislam" to "Bank Islam", "mybsn" to "BSN", "touchngo" to "Touch 'n Go", "tngdigital" to "Touch 'n Go", "poslaju" to "Pos Laju",
+        "posmalaysia" to "Pos Malaysia", "jtexpress" to "J&T Express", "ninjavan" to "Ninja Van", "gdexpress" to "GDEX", "lhdn" to "LHDN",
+        "kwsp" to "KWSP", "banknegara" to "Bank Negara", "mysikap" to "JPJ",
+    )
+    private val LURE_WORDS = setOf("login", "signin", "logon", "secure", "security", "verify", "verification", "validate", "update", "auth",
+        "account", "otp", "reward", "rewards", "claim", "bonus", "refund", "unlock", "confirm", "support", "helpdesk", "gift", "redeem")
+    private val THROWAWAY_TLDS = setOf("top", "xyz", "icu", "cyou", "sbs", "cfd", "buzz", "click", "rest", "monster", "vip", "live",
+        "shop", "online", "site", "store", "fun", "life", "lol", "work", "bond", "pw", "tk", "ml", "ga", "cf", "gq", "zip", "mov")
+    private const val MAX_EVIDENCE = 3
 
+    @Suppress("UNUSED_PARAMETER")
     fun signals(endpoints: EndpointSet, pkg: String?, brands: List<OfficialBrand>, registrable: ((String) -> String?)?): List<Signal> {
-        val own = pkg?.let(SharedKeyCheck::developerOf)
-        val checked = brands.filter { it.id in CHECKED && (own == null || it.appPackage == null || SharedKeyCheck.developerOf(it.appPackage) != own) }
+        val officialDomains = brands.flatMap { it.domains }.toSet()
         val hits = LinkedHashMap<String, Signal>()
         for (e in endpoints.all) {
-            val host = e.host?.lowercase() ?: continue
+            val host = e.host?.lowercase()?.trimEnd('.') ?: continue
             if (host in hits) continue
-            val reg = registrable?.invoke(host) ?: host
-            val words = host.split('.', '-', '_').filter { it.isNotEmpty() }
-            val b = checked.firstOrNull { brand ->
-                val official = brand.domains.any { d -> reg == d || host == d || host.endsWith(".$d") }
-                !official && brand.keywords.any { k -> k.length >= MIN_WORD && words.any { w -> w == k || (k.length >= 7 && w.contains(k)) } }
-            } ?: continue
-            hits[host] = Signal("endpoint:fake_brand_site", e.origin, "$host looks like ${b.name} but isn't its website")
-            if (hits.size >= MAX_SIGNALS_EVIDENCE) break
+            if (officialDomains.any { host == it || host.endsWith(".$it") }) continue
+            val labels = host.split('.')
+            val words = labels.flatMap { it.split('-', '_') }.filter { it.isNotEmpty() }
+            val brand = BRAND_WORDS.entries.firstOrNull { (w, _) -> words.any { it == w || (w.length >= 7 && it.contains(w)) } }?.value ?: continue
+            val lure = words.any { w -> w in LURE_WORDS || LURE_WORDS.any { l -> l.length >= 5 && w.contains(l) && w != l && w.length > l.length } } ||
+                labels.last() in THROWAWAY_TLDS
+            if (!lure) continue
+            hits[host] = Signal("endpoint:fake_brand_site", e.origin, "$host looks like $brand but isn't its website")
+            if (hits.size >= MAX_EVIDENCE) break
         }
         return hits.values.toList()
     }

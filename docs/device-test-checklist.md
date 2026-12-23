@@ -78,6 +78,8 @@ Tick each item on the phone. Note anything odd with a screenshot.
       or "Signing key made recently".
 - [ ] A Flutter, React Native or Unity game shows "Built with a cross-platform toolkit" under "For your information".
 - [ ] Scanning is still offline (no data is used while scanning).
+- [ ] Scanning LaM-SScanner itself may show "Signing key made recently" (Low · +10) until about 30 days after its
+      permanent key was made. That is expected.
 
 ## After updating from an older version
 - [ ] Scan history, the saved baseline and trusted signers are still there.

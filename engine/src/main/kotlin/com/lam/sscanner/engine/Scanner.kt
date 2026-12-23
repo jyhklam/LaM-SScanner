@@ -87,7 +87,7 @@ class Scanner(
         /** Library name prefixes of protection wrappers ("packers") that hide an app's real code. */
         private val PACKERS = linkedMapOf(
             "libjiagu" to "Jiagu (Qihoo 360)", "libsecexe" to "Bangcle", "libsecmain" to "Bangcle", "libdexhelper" to "SecNeo (Bangcle)",
-            "libshella" to "Legu (Tencent)", "libshellx" to "Legu (Tencent)", "libtup" to "Legu (Tencent)", "libbaiduprotect" to "Baidu protection",
+            "libshella" to "Legu (Tencent)", "libshellx" to "Legu (Tencent)", "libtup.so" to "Legu (Tencent)", "libbaiduprotect" to "Baidu protection",
             "libexecmain" to "ijiami", "libexec.so" to "ijiami", "libprotectclass" to "ProtectClass", "libkwscmm" to "Kiwisec",
             "libmobisec" to "Alibaba protection", "libnqshield" to "NQ Shield", "libapkprotect" to "APKProtect",
         )
@@ -162,13 +162,14 @@ class Scanner(
         displayName: String, source: String, src: RandomAccessSource,
         trusted: TrustedSigners? = null, expected: Set<String> = emptySet(), progress: (String) -> Unit = {},
         lookup: BaselineLookup? = null,
-    ): ScanReport = scanApkOrBundle(displayName, source, src, trusted, expected, progress, lookup, depth = 0)
+    ): ScanReport = scanApkOrBundle(displayName, source, src, trusted, expected, progress, lookup, depth = 0, budget = ScanBudget())
 
+    /** Inner apps share the outer scan's [budget], so they can't make the whole scan take longer or use more memory. */
     private fun scanApkOrBundle(
         displayName: String, source: String, src: RandomAccessSource, trusted: TrustedSigners?, expected: Set<String>,
-        progress: (String) -> Unit, lookup: BaselineLookup?, depth: Int,
+        progress: (String) -> Unit, lookup: BaselineLookup?, depth: Int, budget: ScanBudget,
     ): ScanReport {
-        val ctx = Ctx(ScanBudget(), depth)
+        val ctx = Ctx(budget, depth)
         var sha: String? = null
         progress("Fingerprinting file")
         ctx.step("hash") { sha = Hashing.sha256Hex(src) }
@@ -273,8 +274,10 @@ class Scanner(
         val startup = listOfNotNull(m?.applicationClass).toSet() + m?.launcherActivities.orEmpty().flatMap { listOfNotNull(it.name, it.targetActivity) }
         val launcherNames = m?.launcherActivities.orEmpty().flatMap { listOfNotNull(it.name, it.targetActivity) }.toSet()
         val dexAnalyzer = DexAnalyzer(m?.packageName ?: "", startup, dexRules, m?.usesPermissions?.contains("android.permission.ACCESS_BACKGROUND_LOCATION") == true, launcherNames)
-        parts.asSequence().flatMap { p -> p.zip.entries.asSequence() }.filter { it.name.startsWith("lib/") }.mapNotNull { e ->
+        // Jiagu and others also keep their loader library under assets/
+        parts.asSequence().flatMap { p -> p.zip.entries.asSequence() }.filter { it.name.startsWith("lib/") || it.name.startsWith("assets/") }.mapNotNull { e ->
             val file = e.name.lowercase().substringAfterLast('/')
+            if (file == "ijiami.dat") return@mapNotNull e.name to "ijiami"
             PACKERS.entries.firstOrNull { file.startsWith(it.key) }?.let { e.name to it.value }
         }.firstOrNull()?.let { (name, tool) -> ctx.signals += Signal("packer:wrapped", Origin.NATIVE, "$name: $tool") }
         ctx.step("dex") {
@@ -393,7 +396,7 @@ class Scanner(
             val (set, sig) = EndpointExtractor.extract(ctx.strings, registrable)
             endpoints = set
             ctx.signals += sig
-            if (siteBrands.isNotEmpty()) ctx.signals += com.lam.sscanner.engine.identity.FakeSiteCheck.signals(set, pkg, siteBrands, registrable)
+            if (siteBrands.isNotEmpty() && installSource?.fromReferenceStore != true) ctx.signals += com.lam.sscanner.engine.identity.FakeSiteCheck.signals(set, pkg, siteBrands, registrable)
         }
         return finish(ctx, target, m, signer, expected, endpoints, appLabel, installSource)
     }
@@ -428,7 +431,7 @@ class Scanner(
             for ((p, e) in nested.take(NESTED_MAX)) {
                 if (e.uncompressedSize > NESTED_CAP) { skipped += "${e.name} is larger than 32 MB"; continue }
                 val bytes = p.streamer.readAll(e, NESTED_CAP)
-                val inner = scanApkOrBundle(e.name, "inside", com.lam.sscanner.engine.io.ByteArraySource(bytes), null, emptySet(), {}, null, depth = 1)
+                val inner = scanApkOrBundle(e.name, "inside", com.lam.sscanner.engine.io.ByteArraySource(bytes), null, emptySet(), {}, null, depth = 1, budget = ctx.budget)
                 if (!inner.coverage.complete) skipped += "${e.name} could only be partly checked"
                 if (inner.score.findings.any { it.ruleId == "CRIT_KNOWN_MALWARE" && it.awarded > 0 }) {
                     ctx.signals += Signal("hash:known_malware", Origin.ARCHIVE, "${e.name} is a known malware sample in MalwareBazaar" +

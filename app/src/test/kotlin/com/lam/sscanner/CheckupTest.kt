@@ -100,4 +100,20 @@ class CheckupTest {
         assertEquals("android.permission.CAMERA,android.permission.READ_SMS",
             Checkup.sensitive(setOf("android.permission.READ_SMS", "android.permission.INTERNET", "android.permission.CAMERA")))
     }
+
+    @Test fun phoneCloneRestoresAndPreloadsAreNotMarkedCheck() {
+        val setup = 5 * day
+        val apps = listOf(
+            app("android", installer = null, system = true, installed = setup),
+            app("com.booking", installer = null, installed = setup + 3_600_000L),                      // came with the phone
+            InstalledApp("com.restored.bank", "bank", "1", 1, 50 * day, 50 * day, "com.hihonor.phoneclone", false, true, listOf("aa"),
+                emptyList(), null, emptyList(), "com.hihonor.phoneclone", true),                     // restored by Phone Clone
+            app("com.sideloaded.x", installed = 60 * day),
+        )
+        val outside = section(CheckKind.OUTSIDE_STORE, apps).entries.map { it.packageName }
+        assertEquals(listOf("com.sideloaded.x"), outside)
+        val acc = section(CheckKind.ACCESSIBILITY, apps, access(accessibility = Power(setOf("com.booking", "com.restored.bank"), emptySet())))
+        assertTrue(acc.entries.none { it.warn })
+        assertTrue(acc.entries.single { it.packageName == "com.booking" }.detail.contains("Came with the phone"))
+    }
 }
