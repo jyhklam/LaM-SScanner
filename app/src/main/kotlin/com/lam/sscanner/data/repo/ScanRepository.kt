@@ -7,6 +7,7 @@ import com.lam.sscanner.data.db.AppDatabase
 import com.lam.sscanner.data.db.ExpectedRuleEntity
 import com.lam.sscanner.data.db.ScanRecordEntity
 import com.lam.sscanner.data.db.TrustedSignerEntity
+import com.lam.sscanner.data.db.toRef
 import com.lam.sscanner.engine.BaselineLookup
 import com.lam.sscanner.engine.Scanner
 import com.lam.sscanner.engine.report.ReportCodec
@@ -32,6 +33,9 @@ class ScanRepository(
             return if (marked.isEmpty()) null else TrustedSigners(marked.toSet(), emptyList())
         }
         override fun expected(packageName: String): Set<String> = db.trust().expectedFor(packageName).toSet()
+        override fun officialPackages(brandId: String): Set<String> = db.officialRefs().packagesForBrand(brandId).toSet()
+        override fun officialSigners(packageName: String): TrustedSigners? =
+            db.officialRefs().get(packageName)?.toRef()?.takeIf { it.signers.isNotEmpty() }?.trusted
     }
 
     suspend fun scanUri(uri: Uri, source: String, progress: (String) -> Unit): Long = withContext(Dispatchers.IO) {

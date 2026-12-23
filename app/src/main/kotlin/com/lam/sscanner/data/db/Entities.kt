@@ -2,6 +2,7 @@ package com.lam.sscanner.data.db
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.lam.sscanner.engine.identity.OfficialRef
 
 @Entity(tableName = "scans")
 data class ScanRecordEntity(
@@ -48,3 +49,20 @@ data class ExpectedRuleEntity(val packageName: String, val ruleId: String, val c
 
 @Entity(tableName = "trusted_signers", primaryKeys = ["packageName", "sha256"])
 data class TrustedSignerEntity(val packageName: String, val sha256: String, val createdAt: Long)
+
+/** The genuine copy of an app as learned from Play Store / HONOR App Market installs. Kept after uninstall. */
+@Entity(tableName = "official_refs")
+data class OfficialRefEntity(
+    @PrimaryKey val packageName: String,
+    val brandId: String?,
+    val signers: String,
+    val lineage: String,
+    val label: String,
+    val versionCode: Long,
+    val firstSeen: Long,
+    val lastSeen: Long,
+)
+
+fun OfficialRefEntity.toRef() = OfficialRef(packageName, brandId, split(signers).toSet(), split(lineage), label, versionCode, firstSeen, lastSeen)
+fun OfficialRef.toEntity() = OfficialRefEntity(packageName, brandId, signers.sorted().joinToString(","), lineage.joinToString(","), label, versionCode, firstSeen, lastSeen)
+private fun split(s: String) = s.split(',').filter { it.isNotEmpty() }
