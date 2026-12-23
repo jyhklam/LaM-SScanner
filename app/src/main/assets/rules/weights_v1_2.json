@@ -1,6 +1,6 @@
 {
  "schema": "sscanner.rules/1.3",
- "weightsVersion": "1.2",
+ "weightsVersion": "1.3",
  "tiers": [
   {
    "id": "LOW",
@@ -144,7 +144,7 @@
      {
       "any": [
        "svc:hce",
-       "api:IsoDep"
+       "api:IsoDep.transceive"
       ]
      },
      {
@@ -251,6 +251,7 @@
    "why": "It carries a hidden app or encrypted code and the means to run or install it.",
    "next": "Don't install it.",
    "suppresses": [
+    "HIGH_ENCRYPTED_CODE",
     "MED_INSTALL_PKGS",
     "HIGH_FIRST_PARTY_DROP"
    ]
@@ -339,15 +340,13 @@
      {
       "any": [
        "perm:READ_SMS",
-       "perm:READ_CALL_LOG",
-       "api:ClipboardManager.getPrimaryClip",
-       "api:file_read"
+       "perm:READ_CALL_LOG"
       ]
      }
     ]
    },
    "title": "Can be woken remotely to collect data",
-   "why": "Hidden push messages can wake it, and it can read your SMS, call log, clipboard or files.",
+   "why": "Hidden push messages can wake it, and it can read your SMS or call log.",
    "next": "Check whether this kind of app really needs that access before installing."
   },
   {
@@ -431,7 +430,7 @@
        "api:ClipboardManager.getPrimaryClip"
       ]
      },
-     "api:http"
+     "api:http_app"
     ]
    },
    "title": "Collects data in the background",
@@ -495,19 +494,44 @@
    "next": "Don't grant those settings to apps you got from a chat."
   },
   {
+   "id": "HIGH_ENCRYPTED_CODE",
+   "points": 55,
+   "severity": "HIGH",
+   "kind": "combo",
+   "when": {
+    "all": [
+     "asset:high_entropy",
+     {
+      "any": [
+       "api:dexloader",
+       "perm:REQUEST_INSTALL_PACKAGES"
+      ]
+     }
+    ]
+   },
+   "title": "Loads code from a scrambled file",
+   "why": "It carries a scrambled file it can't explain, plus the means to load or install code from it, which is how hidden apps are smuggled in.",
+   "next": "Don't install it unless it comes from an official store."
+  },
+  {
+   "id": "HIGH_SHARED_KEY",
+   "points": 50,
+   "severity": "HIGH",
+   "kind": "single",
+   "when": "sign:shared_other_dev",
+   "title": "Signed with another developer's key",
+   "why": "Another app on this phone, from a different developer, is signed with exactly the same key. That usually means someone re-packed both apps, for example cracked apps from a download site.",
+   "next": "Uninstall it and get the app from Play Store or the developer's own website."
+  },
+  {
    "id": "HIGH_WEBHOOK_C2",
    "points": 45,
    "severity": "HIGH",
    "kind": "single",
-   "when": {
-    "any": [
-     "endpoint:webhook",
-     "endpoint:raw_ip"
-    ]
-   },
+   "when": "endpoint:webhook",
    "title": "Reports to a hidden server",
-   "why": "It contains a Telegram/Discord bot address or a bare IP address used to send data out.",
-   "next": "Be careful; real apps rarely talk to bare IP addresses."
+   "why": "It contains a Telegram or Discord bot address, or a private database address, used to send data out.",
+   "next": "Don't install it; real apps don't send your data to chat bots."
   },
   {
    "id": "HIGH_FOREIGN_STARTUP",
@@ -518,6 +542,16 @@
    "title": "Wrapped by someone else",
    "why": "The code that starts first belongs to a different developer than the app's name — typical of modded apps.",
    "next": "Get the app from the official developer instead."
+  },
+  {
+   "id": "MED_RAW_IP",
+   "points": 20,
+   "severity": "MEDIUM",
+   "kind": "single",
+   "when": "endpoint:raw_ip",
+   "title": "Talks to a bare internet address",
+   "why": "It connects to a server by its number instead of a name. Real apps rarely do this; hidden servers often do.",
+   "next": "Be careful, especially if the app came from outside an app store."
   },
   {
    "id": "MED_PDF_ACTIVE",
@@ -581,7 +615,7 @@
    "kind": "single",
    "when": "native:shell",
    "title": "Hidden system commands",
-   "why": "Its compiled code mentions system shell, root or input-capture commands.",
+   "why": "Its native code contains root or input-capture commands, such as running su.",
    "next": "Be careful with apps that don't need deep system access."
   },
   {

@@ -63,7 +63,7 @@
   {
    "owner": "Landroid/nfc/tech/IsoDep;",
    "name": "transceive",
-   "signal": "api:IsoDep"
+   "signal": "api:IsoDep.transceive"
   },
   {
    "owner": "Lokhttp3/OkHttpClient;",
@@ -88,7 +88,7 @@
   {
    "owner": "Ljavax/net/ssl/SSLSocketFactory;",
    "name": "createSocket",
-   "signal": "api:Socket"
+   "signal": "api:TlsSocket"
   },
   {
    "owner": "Ljavax/net/SocketFactory;",

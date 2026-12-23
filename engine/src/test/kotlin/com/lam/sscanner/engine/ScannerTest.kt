@@ -75,7 +75,7 @@ class ScannerTest {
 
     @Test fun bundleStoredSplitsScanned() {
         val base = apk(manifest(listOf("SYSTEM_ALERT_WINDOW", "INTERNET"), listOf(el("service", "name" to ".Acc", "permission" to "android.permission.BIND_ACCESSIBILITY_SERVICE"))))
-        val split = ZipBuilder().add("AndroidManifest.xml", manifest()).add("lib/arm64-v8a/libx.so", "\u0000/system/bin/sh\u0000".toByteArray()).build()
+        val split = ZipBuilder().add("AndroidManifest.xml", manifest()).add("lib/arm64-v8a/libx.so", "\u0000/system/xbin/su\u0000".toByteArray()).build()
         val xapk = ZipBuilder().add("base.apk", base, method = 0).add("split_config.arm64_v8a.apk", split, method = 0).add("manifest.json", "{}").build()
         val r = scanner().scanApkOrBundle("game.xapk", "t", ByteArraySource(xapk))
         assertEquals(TargetKind.BUNDLE, r.target.kind)

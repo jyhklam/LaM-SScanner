@@ -8,6 +8,7 @@ import com.lam.sscanner.engine.axml.ArscLookup
 import com.lam.sscanner.engine.identity.BrandCatalog
 import com.lam.sscanner.engine.identity.IdentityCheck
 import com.lam.sscanner.engine.identity.InstallSource
+import com.lam.sscanner.engine.identity.SharedKeyCheck
 import com.lam.sscanner.engine.axml.ArscStrings
 import com.lam.sscanner.engine.axml.AxmlParser
 import com.lam.sscanner.engine.axml.AxmlResult
@@ -56,6 +57,8 @@ interface BaselineLookup {
     fun officialPackages(brandId: String): Set<String> = emptySet()
     /** The genuine key of [packageName] as last seen from a reference store on this phone. */
     fun officialSigners(packageName: String): TrustedSigners? = null
+    /** Other user-installed apps on this phone signed with [sha256] (system apps left out). */
+    fun appsSignedBy(sha256: String): Set<String> = emptySet()
 }
 
 /** Facade that runs every analyzer, records coverage per check and scores the evidence. */
@@ -246,7 +249,8 @@ class Scanner(
         // DEX
         progress("Analysing app code")
         val startup = listOfNotNull(m?.applicationClass).toSet() + m?.launcherActivities.orEmpty().flatMap { listOfNotNull(it.name, it.targetActivity) }
-        val dexAnalyzer = DexAnalyzer(m?.packageName ?: "", startup, dexRules, m?.usesPermissions?.contains("android.permission.ACCESS_BACKGROUND_LOCATION") == true)
+        val launcherNames = m?.launcherActivities.orEmpty().flatMap { listOfNotNull(it.name, it.targetActivity) }.toSet()
+        val dexAnalyzer = DexAnalyzer(m?.packageName ?: "", startup, dexRules, m?.usesPermissions?.contains("android.permission.ACCESS_BACKGROUND_LOCATION") == true, launcherNames)
         parts.flatMap { p -> p.zip.entries.filter { it.name.lowercase().contains("lib/") && PACKERS.any { k -> it.name.lowercase().substringAfterLast('/').startsWith(k) } } }
             .firstOrNull()?.let { dexAnalyzer.markPacker(it.name.substringAfterLast('/')) }
         ctx.step("dex") {
@@ -323,6 +327,12 @@ class Scanner(
             ctx.signals += IdentityCheck.signals(claim, pkg, signer, lookup, installSource?.fromReferenceStore == true)
         }
         installSource?.let { ctx.signals += it.signals() }
+
+        // Re-packed apps: the same key on an app from a different developer (e.g. two cracked apps signed by one uploader).
+        val keys = signer?.signers?.map { it.sha256 }.orEmpty()
+        if (pkg != null && lookup != null && keys.isNotEmpty() && ctx.signals.none { it.id == "sign:debug_key" }) ctx.step("identity.shared_key") {
+            ctx.signals += SharedKeyCheck.signals(pkg, keys.flatMap { k -> lookup.appsSignedBy(k) }.toSet())
+        }
 
         // Endpoints
         var endpoints: EndpointSet? = null

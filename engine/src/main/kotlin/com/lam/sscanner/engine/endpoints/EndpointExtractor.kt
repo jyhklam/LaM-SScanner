@@ -13,6 +13,12 @@ object EndpointExtractor {
         "schemas.android.com", "www.w3.org", "w3.org", "xmlpull.org", "ns.adobe.com", "www.apache.org", "apache.org",
         "xml.org", "schemas.xmlsoap.org", "purl.org", "localhost", "example.com", "www.example.com",
     )
+    /** Public DNS resolvers and cloud platform addresses: real apps use these, they are not hidden servers. */
+    private val WELL_KNOWN_IPS = setOf(
+        "8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1", "9.9.9.9", "149.112.112.112", "208.67.222.222", "208.67.220.220",
+        "94.140.14.14", "94.140.15.15", "223.5.5.5", "223.6.6.6", "114.114.114.114", "119.29.29.29", "180.76.76.76",
+        "168.63.129.16",
+    )
     /** First labels that mark a Java/Kotlin package name rather than a host (e.g. com.example.app). */
     private val PACKAGE_ROOTS = setOf("com", "org", "net", "io", "de", "uk", "me", "co", "edu", "gov", "android", "androidx", "kotlin", "kotlinx", "java", "javax", "dalvik", "cn", "ru", "jp")
 
@@ -29,7 +35,10 @@ object EndpointExtractor {
             seen.putIfAbsent("${e.kind}|${e.value}", e)
             when {
                 e.kind == EndpointKind.WEBHOOK -> signals.putIfAbsent("endpoint:webhook", Signal("endpoint:webhook", e.origin, e.value))
-                e.host != null && isIp(e.host) -> signals.putIfAbsent("endpoint:raw_ip", Signal("endpoint:raw_ip", e.origin, e.value))
+                // A bare number like "1.3.5.7" is usually a version or a DNS list entry: only an address used as a
+                // server (with a scheme or a port) counts, and well-known public services never do.
+                e.host != null && isIp(e.host) && (e.value.contains("://") || e.value.contains(':')) && e.host !in WELL_KNOWN_IPS ->
+                    signals.putIfAbsent("endpoint:raw_ip", Signal("endpoint:raw_ip", e.origin, e.value))
             }
         }
         val all = seen.values.toList()

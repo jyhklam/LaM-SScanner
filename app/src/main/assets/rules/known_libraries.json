@@ -23,6 +23,14 @@
   "j$.",
   "io.reactivex.",
   "com.bumptech.glide.",
-  "coil."
+  "coil.",
+  "com.fasterxml.",
+  "com.airbnb.lottie.",
+  "com.google.api.client.",
+  "com.google.android.datatransport.",
+  "com.google.android.exoplayer2.",
+  "com.google.mlkit.",
+  "org.tensorflow.",
+  "ai.onnxruntime."
  ]
 }

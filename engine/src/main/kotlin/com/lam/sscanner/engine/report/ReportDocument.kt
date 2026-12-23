@@ -13,19 +13,41 @@ data class DocLine(val style: LineStyle, val text: String, val severity: Severit
 
 /** What goes in a saved PDF report, and how it is wrapped and split into pages. Drawing is the app's job. */
 object ReportDocument {
+    const val MAX_EVIDENCE = 10
+
+    private val CHECK_NAMES = mapOf(
+        "hash" to "File fingerprint", "zip.headers" to "Archive structure", "splits" to "App parts", "manifest" to "App manifest",
+        "identity.label" to "App name", "resources.xml" to "Resource files", "dex" to "App code", "native" to "Native libraries",
+        "assets" to "Hidden files check", "signature" to "Signature", "identity" to "Genuine-app check",
+        "identity.shared_key" to "Shared-key check", "endpoints" to "Internet addresses", "attachment" to "File check",
+    )
+    fun checkName(id: String): String = CHECK_NAMES[id] ?: id
+
+    private fun stateWords(s: CheckState): String = when (s) {
+        CheckState.COMPLETED -> "completed"
+        CheckState.PARTIAL -> "only partly checked"
+        CheckState.FAILED -> "couldn't be checked"
+        CheckState.SKIPPED -> "skipped"
+    }
+
     fun lines(r: ScanReport, appVersion: String, rulesVersion: String, zone: TimeZone = TimeZone.getDefault()): List<DocLine> {
         val out = mutableListOf<DocLine>()
         fun add(style: LineStyle, text: String) { out += DocLine(style, text) }
         fun heading(text: String) { add(LineStyle.HEADING, ""); add(LineStyle.HEADING, text) }
+        fun evidence(f: Finding) {
+            f.evidence.take(MAX_EVIDENCE).forEach { add(LineStyle.SMALL, "• ${it.evidence}") }
+            if (f.evidence.size > MAX_EVIDENCE) add(LineStyle.SMALL, "• … and ${f.evidence.size - MAX_EVIDENCE} more")
+        }
 
         add(LineStyle.TITLE, "LaM-SScanner scan report")
-        add(LineStyle.BODY, r.headline)
+        if (r.headline != r.score.tier.label) add(LineStyle.BODY, r.headline)
         add(LineStyle.BODY, "${r.score.tier.label} · score ${r.score.score} of 100" + if (r.coverage.complete) "" else " · scan incomplete")
 
         heading("What was scanned")
         add(LineStyle.BODY, "Name: ${r.target.displayName}")
         r.appLabel?.let { add(LineStyle.BODY, "Calls itself: $it") }
-        add(LineStyle.BODY, "Type: ${kindWord(r.target.kind)} · from ${r.target.source} · ${size(r.target.sizeBytes)}")
+        val kind = kindWord(r.target.kind)
+        add(LineStyle.BODY, "Type: $kind" + (if (r.target.source.equals(kind, ignoreCase = true)) "" else " · from ${r.target.source}") + " · ${size(r.target.sizeBytes)}")
         r.packageName?.let { add(LineStyle.BODY, "Package: $it" + (r.versionName?.let { v -> " · version $v" } ?: "") + (r.versionCode?.let { c -> " ($c)" } ?: "")) }
         r.installSource?.let { s -> add(LineStyle.BODY, "Installed by: ${s.initiatorLabel ?: s.initiator ?: s.installer ?: "unknown"}") }
         r.target.sha256?.let { add(LineStyle.SMALL, "SHA-256"); add(LineStyle.MONO, it) }
@@ -34,7 +56,9 @@ object ReportDocument {
             heading("Signer")
             if (s.signers.isEmpty()) add(LineStyle.BODY, "No valid signature found.")
             s.signers.forEach { add(LineStyle.MONO, it.sha256) }
-            add(LineStyle.BODY, when (s.baseline) {
+            // An installed app is compared with Android's own record of it, i.e. with itself: say that instead.
+            if (r.target.kind == TargetKind.INSTALLED_APP) add(LineStyle.BODY, "The key Android has on record for this installed app.")
+            else add(LineStyle.BODY, when (s.baseline) {
                 BaselineResult.MATCH -> "Same signer as the version you trust."
                 BaselineResult.ROTATED_OK -> "Signer changed through a verified key rotation."
                 BaselineResult.MISMATCH -> "Different signer from the version you trust."
@@ -53,7 +77,7 @@ object ReportDocument {
             add(LineStyle.BODY, f.title)
             add(LineStyle.SMALL, f.why)
             if (f.next.isNotBlank()) add(LineStyle.SMALL, "What to do: ${f.next}")
-            f.evidence.forEach { add(LineStyle.SMALL, "• ${it.evidence}") }
+            evidence(f)
         }
         if (r.score.info.isNotEmpty()) {
             heading("For your information")
@@ -61,14 +85,14 @@ object ReportDocument {
                 out += DocLine(LineStyle.BADGE, f.badge, f.severity)
                 add(LineStyle.BODY, f.title)
                 add(LineStyle.SMALL, f.why)
-                f.evidence.forEach { add(LineStyle.SMALL, "• ${it.evidence}") }
+                evidence(f)
             }
         }
 
         heading("Coverage")
         val missed = r.coverage.notCompleted
         if (missed.isEmpty()) add(LineStyle.BODY, "Every check completed.")
-        else missed.forEach { add(LineStyle.BODY, "${it.id}: ${it.state.name.lowercase()}" + (it.reason?.let { why -> " — $why" } ?: "")) }
+        else missed.forEach { add(LineStyle.BODY, "${checkName(it.id)}: ${stateWords(it.state)}" + (it.reason?.let { why -> " — $why" } ?: "")) }
 
         if (r.notes.isNotEmpty()) { heading("Notes"); r.notes.forEach { add(LineStyle.SMALL, it) } }
 

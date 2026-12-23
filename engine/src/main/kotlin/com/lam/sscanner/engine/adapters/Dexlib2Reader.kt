@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.lam.sscanner.engine.dex.DexClass
 import com.lam.sscanner.engine.dex.DexMethod
 import com.lam.sscanner.engine.dex.DexReader
@@ -25,12 +26,14 @@ class Dexlib2Reader : DexReader {
                 val invokes = ArrayList<MethodRef>()
                 val strings = ArrayList<String>()
                 val ints = HashSet<Int>()
+                val types = HashSet<String>()
                 val insns: List<Instruction> = m.implementation?.instructions?.toList().orEmpty()
                 for (i in insns) {
                     if (i is ReferenceInstruction) {
                         when (val ref = i.reference) {
                             is MethodReference -> invokes += MethodRef(ref.definingClass, ref.name)
                             is StringReference -> strings += ref.string
+                            is TypeReference -> if (i.opcode == Opcode.CONST_CLASS || i.opcode == Opcode.NEW_INSTANCE) types += ref.type
                         }
                     }
                     if (i is NarrowLiteralInstruction) ints += i.narrowLiteral
@@ -43,6 +46,7 @@ class Dexlib2Reader : DexReader {
                     intConsts = ints,
                     instructionCount = insns.size,
                     returnsConstTrue = returnsLiteralOne(insns),
+                    types = types,
                 )
             }
             visit(DexClass(cls.type, cls.superclass, cls.interfaces.toList(), methods))

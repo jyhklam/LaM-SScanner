@@ -14,6 +14,8 @@ object AssetScanner {
         "zip", "gz", "xz", "br", "zst", "7z", "jar", "flac", "wav", "pdf", "heic", "avif", "lottie", "pak", "obb",
     )
 
+    private val MODEL_EXT = setOf("onnx", "ort", "gguf", "pt", "ptl", "mnn", "ncnn", "param")
+
     fun inspect(name: String, head: ByteArray): List<Signal> {
         val n = Normalizer.normalize(name, Normalizer.Form.NFKC).lowercase()
         if (!n.startsWith("assets/") && !n.startsWith("res/raw/")) return emptyList()
@@ -26,11 +28,22 @@ object AssetScanner {
                 out += Signal("asset:hidden_payload", Origin.ARCHIVE, "$name contains Android code (DEX) under a disguised name")
             startsWith(head, 0x50, 0x4b, 0x03, 0x04) && containsAscii(head, "AndroidManifest.xml", "classes.dex") ->
                 out += Signal("asset:hidden_payload", Origin.ARCHIVE, "$name is another Android app hidden inside this one")
-            head.size >= MIN_ENTROPY_BYTES && !isKnownMedia(n, head) && entropy(head) > 7.5 ->
-                out += Signal("asset:hidden_payload", Origin.ARCHIVE, "$name looks encrypted (entropy %.2f)".format(entropy(head)))
+            // Scrambled data on its own is common (compressed packs, models). It only counts together with code
+            // that loads or installs something (rules HIGH_ENCRYPTED_CODE); a real hidden DEX/APK is caught above.
+            head.size >= MIN_ENTROPY_BYTES && !isKnownMedia(n, head) && !isKnownCompressed(n, head) && entropy(head) > 7.5 ->
+                out += Signal("asset:high_entropy", Origin.ARCHIVE, "$name looks scrambled or encrypted (entropy %.2f)".format(entropy(head)))
         }
         return out
     }
+
+    /** Formats recognised by their first bytes (so a payload can't pass just by its name), plus ML model files. */
+    private fun isKnownCompressed(n: String, h: ByteArray): Boolean =
+        startsWith(h, 'p'.code, 'r'.code, 'o'.code, 0) || startsWith(h, 'p'.code, 'r'.code, 'm'.code, 0) || // ART baseline profiles
+            (h.size >= 8 && h[4] == 'T'.code.toByte() && h[5] == 'F'.code.toByte() && h[6] == 'L'.code.toByte() && h[7] == '3'.code.toByte()) ||
+            startsWith(h, 0x28, 0xb5, 0x2f, 0xfd) || startsWith(h, 0xfd, 0x37, 0x7a, 0x58, 0x5a, 0) || startsWith(h, 0x1f, 0x8b) ||
+            startsWith(h, 0x04, 0x22, 0x4d, 0x18) || startsWith(h, 'B'.code, 'Z'.code, 'h'.code) ||
+            startsWith(h, 0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c) || startsWith(h, 0x50, 0x4b, 0x03, 0x04) ||
+            MODEL_EXT.any { n.endsWith(".$it") }
 
     fun entropy(bytes: ByteArray): Double {
         if (bytes.isEmpty()) return 0.0
