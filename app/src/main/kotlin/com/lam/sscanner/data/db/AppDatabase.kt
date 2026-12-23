@@ -4,10 +4,13 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [ScanRecordEntity::class, LinkRecordEntity::class, BaselineEntity::class, ExpectedRuleEntity::class, TrustedSignerEntity::class],
-    version = 1,
+    entities = [ScanRecordEntity::class, LinkRecordEntity::class, BaselineEntity::class, ExpectedRuleEntity::class, TrustedSignerEntity::class,
+        OfficialRefEntity::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -15,9 +18,21 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun links(): LinkDao
     abstract fun baseline(): BaselineDao
     abstract fun trust(): TrustDao
+    abstract fun officialRefs(): OfficialRefDao
 
     companion object {
+        /** v2 adds learned official app references. Existing history, baseline and trust are kept. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `official_refs` (`packageName` TEXT NOT NULL, `brandId` TEXT, `signers` TEXT NOT NULL, " +
+                        "`lineage` TEXT NOT NULL, `label` TEXT NOT NULL, `versionCode` INTEGER NOT NULL, `firstSeen` INTEGER NOT NULL, " +
+                        "`lastSeen` INTEGER NOT NULL, PRIMARY KEY(`packageName`))"
+                )
+            }
+        }
+
         fun create(ctx: Context): AppDatabase =
-            Room.databaseBuilder(ctx, AppDatabase::class.java, "lam-sscanner.db").fallbackToDestructiveMigration().build()
+            Room.databaseBuilder(ctx, AppDatabase::class.java, "lam-sscanner.db").addMigrations(MIGRATION_1_2).build()
     }
 }

@@ -33,6 +33,13 @@ interface BaselineDao {
 }
 
 @Dao
+interface OfficialRefDao {
+    @Query("SELECT * FROM official_refs WHERE packageName = :pkg") fun get(pkg: String): OfficialRefEntity?
+    @Query("SELECT packageName FROM official_refs WHERE brandId = :brandId") fun packagesForBrand(brandId: String): List<String>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(rows: List<OfficialRefEntity>)
+}
+
+@Dao
 interface TrustDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun addExpected(e: ExpectedRuleEntity)
     @Query("DELETE FROM expected_rules WHERE packageName = :pkg AND ruleId = :rule") suspend fun removeExpected(pkg: String, rule: String)

@@ -10,6 +10,7 @@ import com.lam.sscanner.engine.EngineFactory
 import com.lam.sscanner.engine.Scanner
 import com.lam.sscanner.engine.adapters.ApkSigVerifier
 import com.lam.sscanner.engine.adapters.Dexlib2Reader
+import com.lam.sscanner.engine.identity.BrandCatalog
 import com.lam.sscanner.engine.link.LinkInspector
 import com.lam.sscanner.platform.AppUpdater
 import com.lam.sscanner.platform.PackageInventory
@@ -48,7 +49,8 @@ class AppContainer(private val ctx: Context) {
 
     val scans by lazy { ScanRepository(ctx, db, { scanner }, inventory) }
     val links by lazy { LinkRepository(db) { linkInspector } }
-    val installed by lazy { InventoryRepository(db, inventory, { scanner }, scans) }
+    val brands by lazy { BrandCatalog.fromResources() }
+    val installed by lazy { InventoryRepository(db, inventory, { scanner }, scans, { brands }) }
 
     /** Something shared to the app that the UI should open next. */
     val pendingIntake = MutableStateFlow<Intake?>(null)

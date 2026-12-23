@@ -1,5 +1,6 @@
 package com.lam.sscanner.ui.installed
 
+import com.lam.sscanner.data.repo.newSinceBaseline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -52,7 +53,9 @@ import com.lam.sscanner.ui.common.formatTime
 import com.lam.sscanner.ui.theme.RiskColors
 import kotlinx.coroutines.launch
 
-private enum class Filter(val label: String) { NOT_PLAY("Not from Play Store"), NO_ICON("No icon"), NEVER_SCANNED("Never scanned"), SYSTEM("Show system apps") }
+private enum class Filter(val label: String) {
+    NEW_SINCE_BASELINE("New since baseline"), NOT_PLAY("Not from Play Store"), NO_ICON("No icon"), NEVER_SCANNED("Never scanned"), SYSTEM("Show system apps")
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,12 +67,14 @@ fun InstalledScreen(container: AppContainer, nav: NavHostController) {
     var confirmBaseline by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val byPkg = results.associateBy { it.packageName }
+    val newSince = remember(apps, baseline) { newSinceBaseline(apps.orEmpty(), baseline) }
 
     val list = apps.orEmpty()
         .filter { Filter.SYSTEM in filters || !it.isSystem }
         .filter { Filter.NOT_PLAY !in filters || !InstallerLabels.isPlayStore(it.installer) }
         .filter { Filter.NO_ICON !in filters || !it.hasLauncher }
         .filter { Filter.NEVER_SCANNED !in filters || it.packageName !in byPkg }
+        .filter { Filter.NEW_SINCE_BASELINE !in filters || it.packageName in newSince }
         .sortedByDescending { it.firstInstall }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -79,7 +84,7 @@ fun InstalledScreen(container: AppContainer, nav: NavHostController) {
             Text(if (apps == null) "Loading…" else "${list.size} shown of ${apps!!.size} visible to LaM-SScanner · newest first",
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Filter.entries.forEach { f ->
+                Filter.entries.filter { it != Filter.NEW_SINCE_BASELINE || baseline.isNotEmpty() }.forEach { f ->
                     FilterChip(selected = f in filters, onClick = { filters = if (f in filters) filters - f else filters + f }, label = { Text(f.label) })
                 }
             }
@@ -98,7 +103,7 @@ fun InstalledScreen(container: AppContainer, nav: NavHostController) {
     if (confirmBaseline) AlertDialog(
         onDismissRequest = { confirmBaseline = false },
         title = { Text("Save review baseline?") },
-        text = { Text("This saves today's list of apps on this phone as your reference. It reflects what is installed now — it doesn't show who approved earlier installs. Milestone 2 will use it to tell you what changed.") },
+        text = { Text("Saves the list of apps on this phone now. Later, use the \"New since baseline\" filter to see which apps appeared after today. It doesn't show who approved apps already installed.") },
         confirmButton = { TextButton(onClick = { confirmBaseline = false; apps?.let { a -> scope.launch { container.installed.saveBaseline(a) } } }) { Text("Save") } },
         dismissButton = { TextButton(onClick = { confirmBaseline = false }) { Text("Cancel") } },
     )

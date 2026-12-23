@@ -1,0 +1,33 @@
+{
+  "_doc": "App-name brand keywords (stricter than the link list). Keywords are folded with confusables. App names must start with a keyword. Under 6 characters = whole word only; 6+ = whole word or word start; 'a b' = consecutive words; '=x' = the whole name is exactly x. appPackages: only packages the owner verified from a genuine store install. packageFamilies: brands matched by package only (prefix + '.').",
+  "brands": [
+    {"id": "maybank", "appKeywords": ["maybank", "maybank2u", "m2u"], "appPackages": ["com.maybank2u.life"]},
+    {"id": "cimb", "appKeywords": ["cimb", "cimbclicks"]},
+    {"id": "publicbank", "appKeywords": ["publicbank", "public bank", "pbebank", "pbe", "pb engage"]},
+    {"id": "rhb", "appKeywords": ["rhb", "rhbnow"]},
+    {"id": "hongleong", "appKeywords": ["hongleong", "hong leong", "hlb", "hlbconnect"]},
+    {"id": "ambank", "appKeywords": ["ambank", "amonline"]},
+    {"id": "bankislam", "appKeywords": ["bankislam", "bank islam"]},
+    {"id": "bsn", "appKeywords": ["bsn", "mybsn"]},
+    {"id": "tng", "appKeywords": ["touchngo", "touch n go", "tngdigital", "tng digital", "tng", "tngo"]},
+    {"id": "grab", "appKeywords": ["=grab", "grabpay", "grabtaxi", "grab driver", "grabfood"]},
+    {"id": "boost", "appKeywords": ["myboost", "boost app", "boost ewallet", "boost biz"]},
+    {"id": "shopee", "appKeywords": ["shopee", "shopeepay"]},
+    {"id": "pos", "appKeywords": ["poslaju", "pos laju", "posmalaysia", "pos malaysia"]},
+    {"id": "jnt", "appKeywords": ["jtexpress", "j t express", "jnt"]},
+    {"id": "dhl", "appKeywords": ["dhl"]},
+    {"id": "ninjavan", "appKeywords": ["ninjavan", "ninja van"]},
+    {"id": "gdex", "appKeywords": ["gdex", "gdexpress"]},
+    {"id": "spx", "appKeywords": ["spxexpress", "spx express"]},
+    {"id": "lhdn", "appKeywords": ["lhdn", "mytax", "ezhasil"]},
+    {"id": "kwsp", "appKeywords": ["kwsp", "i akaun"]},
+    {"id": "pdrm", "appKeywords": ["pdrm"]},
+    {"id": "jpj", "appKeywords": ["jpj", "myeg", "mysikap"]},
+    {"id": "bnm", "appKeywords": ["bnm", "banknegara", "bank negara"]},
+    {"id": "lazada", "appKeywords": ["lazada"]},
+    {"id": "google", "packageFamilies": ["com.google"]},
+    {"id": "microsoft", "packageFamilies": ["com.microsoft"]},
+    {"id": "apple", "packageFamilies": ["com.apple"]},
+    {"id": "whatsapp", "packageFamilies": ["com.whatsapp"]}
+  ]
+}

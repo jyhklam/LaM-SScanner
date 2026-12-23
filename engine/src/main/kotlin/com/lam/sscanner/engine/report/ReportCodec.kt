@@ -3,6 +3,7 @@ package com.lam.sscanner.engine.report
 import com.lam.sscanner.engine.endpoints.Endpoint
 import com.lam.sscanner.engine.endpoints.EndpointKind
 import com.lam.sscanner.engine.endpoints.EndpointSet
+import com.lam.sscanner.engine.identity.InstallSource
 import com.lam.sscanner.engine.rules.ScoreResult
 import com.lam.sscanner.engine.sign.BaselineResult
 import com.lam.sscanner.engine.sign.CertInfo
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -44,6 +46,8 @@ object ReportCodec {
         } ?: JsonNull)
         put("notes", JsonArray(r.notes.map(::JsonPrimitive)))
         put("at", r.scannedAt)
+        put("label", r.appLabel)
+        put("inst", r.installSource?.let { i -> buildJsonObject { put("i", i.installer); put("n", i.initiator); put("l", i.initiatorLabel); put("s", i.initiatorIsSystem) } } ?: JsonNull)
     }.toString()
 
     fun decode(s: String): ScanReport {
@@ -67,6 +71,8 @@ object ReportCodec {
             },
             notes = o.arr("notes").map { it.jsonPrimitive.content },
             scannedAt = o.l("at")!!,
+            appLabel = o.s("label"),
+            installSource = (o["inst"] as? JsonObject)?.let { InstallSource(it.s("i"), it.s("n"), it.s("l"), (it["s"] as? JsonPrimitive)?.booleanOrNull ?: false) },
         )
     }
 

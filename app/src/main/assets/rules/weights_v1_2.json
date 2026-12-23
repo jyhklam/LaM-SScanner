@@ -39,6 +39,39 @@
     "CRIT_ZIP_DANGEROUS"
    ]
   },
+ {
+  "id": "CRIT_FAKE_SIGNED_COPY",
+  "points": 90,
+  "severity": "CRITICAL",
+  "kind": "single",
+  "when": "identity:fake_signed_copy",
+  "suppresses": [
+   "CRIT_CERT_MISMATCH"
+  ],
+  "title": "Fake copy of an official app",
+  "why": "It uses the official app's package name, but it isn't signed with the genuine app's key from the store. Fake banking and e-wallet apps look like this.",
+  "next": "Don't install it. Get the app from Play Store."
+ },
+ {
+  "id": "CRIT_FAKE_BRAND_APP",
+  "points": 90,
+  "severity": "CRITICAL",
+  "kind": "single",
+  "when": "identity:fake_brand",
+  "title": "Pretends to be a known app",
+  "why": "It uses the name of a known bank, e-wallet or service, but it isn't that company's official app.",
+  "next": "Don't install it. Get the real app from Play Store."
+ },
+ {
+  "id": "MED_UNVERIFIED_BRAND_APP",
+  "points": 30,
+  "severity": "MEDIUM",
+  "kind": "single",
+  "when": "identity:unverified_brand",
+  "title": "Claims to be a known app",
+  "why": "It uses the name of a known bank, e-wallet or service. LaM-SScanner can't confirm it's the official app.",
+  "next": "Banks and e-wallets publish their apps on Play Store, so get it there."
+ },
   {
    "id": "CRIT_CERT_MISMATCH",
    "points": 90,
@@ -679,6 +712,24 @@
    "when": "svc:sync_adapter",
    "title": "Uses account sync",
    "why": "It can run periodically through Android's account sync."
-  }
+  },
+ {
+  "id": "INFO_OFFICIAL_MATCH",
+  "when": "identity:official_match",
+  "title": "Matches the official app on this phone",
+  "why": "It has the same package and signing key as the copy installed from the store."
+ },
+ {
+  "id": "INFO_NO_OFFICIAL_COPY",
+  "when": "identity:no_official_copy",
+  "title": "Official package, but nothing to compare with",
+  "why": "There's no copy from Play Store on this phone to compare signing keys with. Install it from Play Store instead."
+ },
+ {
+  "id": "INFO_INSTALLED_BY_OTHER_APP",
+  "when": "install:by_other_app",
+  "title": "Installed by another app",
+  "why": "Not by you through a store, browser or file manager. If you don't recognise it, uninstall it."
+ }
  ]
 }

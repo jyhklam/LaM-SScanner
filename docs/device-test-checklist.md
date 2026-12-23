@@ -1,12 +1,11 @@
-# LaM-SScanner — Milestone 1 device checklist (HONOR Magic V3 / MagicOS)
+# LaM-SScanner — device checklist (HONOR Magic V3 / MagicOS)
 
 Tick each item on the phone. Note anything odd with a screenshot.
 
 ## Install & permissions
 - [ ] The app installs; its name is **LaM-SScanner** and the icon is a shield.
-- [ ] Settings → About LaM-SScanner lists exactly two permissions (see installed apps, install apps you approve).
-- [ ] Android Settings → Apps → LaM-SScanner → Permissions shows **no** internet/network permission.
-- [ ] Turn on **Airplane mode** and repeat a scan below — results are identical.
+- [ ] Settings → About LaM-SScanner lists three permissions: see installed apps, install apps you approve, internet (only for "Check for updates").
+- [ ] Turn on **Airplane mode** and repeat a scan below — results are identical (scanning never uses the internet).
 
 ## Share from WhatsApp
 - [ ] Share an APK from a WhatsApp chat → **Scan with LaM-SScanner** → report opens straight away (no extra pop-up). Header says "WhatsApp".
@@ -34,9 +33,20 @@ Tick each item on the phone. Note anything odd with a screenshot.
 
 ## Installed tab
 - [ ] List appears, newest first; filters work (Not from Play Store, No icon, Never scanned, Show system apps).
+- [ ] "New since baseline" appears only after a baseline is saved, and lists an app installed after saving it.
 - [ ] Installer shows "Play Store", "HONOR App Market", a package name, or "Installer unknown".
 - [ ] App detail → **Scan this app** → report opens; apps with split APKs scan without errors.
-- [ ] **Save review baseline** → confirmation → "Saved … (N apps)".
+- [ ] **Save review baseline** → confirmation (mentions the "New since baseline" filter) → "Saved … (N apps)".
+
+## Genuine-app check
+- [ ] Open the Installed tab once (this teaches LaM-SScanner your genuine store apps).
+- [ ] Scan an installed bank or e-wallet app from Play Store → "Matches the official app on this phone" and "Installed by: Play Store".
+- [ ] Scan an app installed from WhatsApp, Chrome or a file manager → "Installed by: …" names it.
+- [ ] Rename any harmless APK to "Maybank2u.apk" and scan it → no fake-app alarm (the file name alone never counts).
+- [ ] An APK whose app name is a bank's but isn't from that bank → "Pretends to be a known app" (Critical · +90) or "Claims to be a known app" (Medium · +30).
+
+## After updating from an older version
+- [ ] Scan history, the saved baseline and trusted signers are still there.
 
 ## Links
 - [ ] `https://maybank2u.com.my-secure.verify-login.xyz/login` → Suspicious link, real owner `verify-login.xyz`, "Open official Maybank app".
