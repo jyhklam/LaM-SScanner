@@ -1,0 +1,41 @@
+name: auto-merge
+
+# Merges Claude's pull requests by itself once every build-apk check has passed, then starts the
+# release build on main. Only pull requests from this repository's own claude/* branches qualify
+# (nobody else can create branches here). Anything else still waits for a manual merge.
+on:
+  workflow_run:
+    workflows: [build-apk]
+    types: [completed]
+
+permissions:
+  contents: write        # merge the pull request
+  pull-requests: write
+  actions: write         # start build-apk on main (merges made by this job don't trigger it by themselves)
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'pull_request') &&
+      startsWith(github.event.workflow_run.head_branch, 'claude/') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Merge the open pull request for this exact commit
+        run: |
+          pr=$(gh api "repos/$REPO/pulls?state=open&base=main&head=${REPO%%/*}:$BRANCH" \
+                 --jq "map(select(.head.sha == \"$SHA\" and .head.repo.full_name == \"$REPO\")) | .[0].number // empty")
+          if [ -z "$pr" ]; then echo "No open pull request for $BRANCH at $SHA. Nothing to merge."; exit 0; fi
+          echo "Merging pull request #$pr ($BRANCH @ $SHA)"
+          # sha= makes GitHub refuse the merge if anything was pushed after the tested commit
+          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=merge -f sha="$SHA"
+          echo "MERGED=true" >> "$GITHUB_ENV"
+      - name: Start the release build on main
+        if: env.MERGED == 'true'
+        run: gh api -X POST "repos/$REPO/actions/workflows/build-apk.yml/dispatches" -f ref=main

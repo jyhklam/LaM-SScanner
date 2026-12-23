@@ -1,14 +1,14 @@
 # LaM-SScanner — notes for Claude Code
 
-Offline, non-root Android security scanner for the owner's HONOR Magic V3 (MagicOS). Owner: Jenny (jyhklam).
+Offline-scanning, non-root Android security scanner for the owner's HONOR Magic V3 (MagicOS). Owner: Jenny (jyhklam).
 Spec v1.3: `sscanner_on_device_android_security_scanner_specification_v1_3.md` and
 `sscanner_comprehensive_engineering_build_prompt_v1_3.md` (repo root). Approved design: `docs/superpowers/specs/`
 (blueprint) and `docs/superpowers/plans/` (Milestone 1 plan). Agreed screen mockups: `docs/mockups/`.
 
 ## Status (Dec 2026)
 - Milestone 1 is built. Engine: 174 JUnit tests pass in CI. App compiles in CI.
-- Open item: `app/.../ui/settings/SettingsScreen.kt` failed to compile at line 54 after a hand paste
-  (a string was broken). Restore it so the About section shows `Version <versionName>`.
+- In-app updates (Settings → App updates) work on the phone since v1.04: GitHub Releases, SHA-256 check,
+  permanent signing key. The repository is Public so the app can read its Releases.
 - Next: owner tests on the phone with `docs/device-test-checklist.md`, then Milestone 2 (folder watcher, quarantine,
   change alerts, security checkup).
 
@@ -20,8 +20,11 @@ Spec v1.3: `sscanner_on_device_android_security_scanner_specification_v1_3.md` a
 - `app/src/main/assets/rules/`: rule weights (v1.2, exact table in the plan) and signal tables (JSON).
 
 ## Hard rules
-- The app must never get the INTERNET permission. CI checks the built APK (`scripts/check-apk-permissions.sh`).
-  Allowed permissions: QUERY_ALL_PACKAGES, REQUEST_INSTALL_PACKAGES.
+- Scanning stays offline: nothing scanned (files, apps, links) is ever sent anywhere, and the engine has no network
+  code (`scripts/check-engine-imports.sh`). INTERNET is allowed only for the owner-approved updater
+  (`app/.../platform/AppUpdater.kt`, checks only when the user taps). CI checks the APK's permissions
+  (`scripts/check-apk-permissions.sh`). Allowed: INTERNET, QUERY_ALL_PACKAGES, REQUEST_INSTALL_PACKAGES.
+  Never add any other network use without the owner's approval.
 - Never write untrusted bytes to disk. Use bounded reads only (64 KB chunks for .so files, caps in Scanner.kt).
 - "Scan incomplete" is a separate status and never raises the score by itself. Never say "safe".
 - User-facing name: **LaM-SScanner**. Kotlin identifiers use `LaMSScanner`.
@@ -32,9 +35,14 @@ Spec v1.3: `sscanner_on_device_android_security_scanner_specification_v1_3.md` a
 ## Build, version, release
 - CI: `.github/workflows/build-apk.yml` runs guards → engine-test → build-apk.
 - Every successful build on `main` becomes the next version (v1.01, v1.02, … from git tags), with its own GitHub
-  Release containing `LaM-SScanner-vX.YY.apk`. Gradle reads `-PappVersionCode` / `-PappVersionName`.
+  Release containing `LaM-SScanner-vX.YY.apk` and `SHA256SUMS.txt`. Gradle reads `-PappVersionCode` / `-PappVersionName`.
+- Signing: one permanent key from repo secrets `LAMSS_KEYSTORE_BASE64` + `LAMSS_KEYSTORE_PASSWORD` (alias `lamss`).
+  Release notes say "Signing key: permanent"; "temporary" means the secrets are missing and updates in place will fail.
+  Never commit key material. The owner holds the only backup of the key.
 - Write tests first for engine changes (`./gradlew :engine:test`).
 
 ## Working with the owner
 - She is not a developer. Explain in plain language, step by step, and keep replies short.
-- She works on the GitHub website (not GitHub Desktop). Prefer opening PRs she can merge with one click.
+- She works on the GitHub website (not GitHub Desktop). Open a PR from a `claude/*` branch for each change she asks for.
+  `.github/workflows/auto-merge.yml` merges it by itself once build-apk passes, then starts the release build on main.
+  A failing check means no merge: fix it on the same branch. PRs from other branches still need her manual merge.
