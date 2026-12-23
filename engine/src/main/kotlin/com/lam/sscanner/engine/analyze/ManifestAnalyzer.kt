@@ -27,7 +27,8 @@ object ManifestAnalyzer {
         "android.intent.action.PACKAGE_ADDED" to "recv:PACKAGE_ADDED",
     )
     // Only real framework namespaces; malware often borrows com.google./com.android. names, so those still count as foreign.
-    private val FRAMEWORK_STARTUP = listOf("android.", "androidx.")
+    // com.pairip. is Google Play's own app-protection wrapper, which Play adds to the app itself.
+    private val FRAMEWORK_STARTUP = listOf("android.", "androidx.", "com.pairip.")
 
     fun signals(m: ManifestModel, xmlResources: List<XmlElement>): List<Signal> {
         val out = mutableListOf<Signal>()
@@ -42,8 +43,9 @@ object ManifestAnalyzer {
         for (c in m.components) {
             val bound = c.permission?.let { BOUND_SERVICE[it] }
             bound?.let { add(it, "${c.type} ${c.name} (${c.permission})") }
-            for (a in c.actions) ACTION_SIGNALS[a]?.let { add(it, "${c.type} ${c.name} listens for $a") }
-            if (bound == null && c.name !in launchers && isExposed(c, m.targetSdk)) {
+            // androidx library receivers (WorkManager rescheduling etc.) only restore the library's own state
+            if (!(c.name.startsWith("androidx.") && c.exported != true)) for (a in c.actions) ACTION_SIGNALS[a]?.let { add(it, "${c.type} ${c.name} listens for $a") }
+            if (bound == null && c.name !in launchers && isExposed(c, m.targetSdk) && !normallyOpen(c)) {
                 add("manifest:exported_unprotected", "${c.type} ${c.name} is open to other apps without a permission")
             }
         }
@@ -62,6 +64,21 @@ object ManifestAnalyzer {
         if (payment) add("manifest:hce_payment", "payment aid-group registered")
         return out.distinctBy { it.id to it.evidence }
     }
+
+    /**
+     * Parts that must be open for Android or other apps to use them: screens (links, share targets, widget setup),
+     * home-screen widgets, media buttons and media/car player services. Open services, receivers and providers
+     * that do anything else still count.
+     */
+    private fun normallyOpen(c: Component): Boolean =
+        c.type == "activity" || c.type == "activity-alias" || c.actions.any { it in NORMAL_OPEN_ACTIONS }
+
+    private val NORMAL_OPEN_ACTIONS = setOf(
+        "android.appwidget.action.APPWIDGET_UPDATE", "android.intent.action.MEDIA_BUTTON",
+        "android.media.browse.MediaBrowserService", "androidx.media3.session.MediaSessionService",
+        "androidx.media3.session.MediaLibraryService", "androidx.car.app.CarAppService",
+        "android.service.quicksettings.action.QS_TILE", "android.service.chooser.ChooserTargetService",
+    )
 
     private fun isExposed(c: Component, targetSdk: Int?): Boolean {
         if (c.permission != null) return false

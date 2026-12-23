@@ -16,6 +16,7 @@ class RuleSetFileTest {
             "HIGH_BG_SENSOR_SPY" to 55, "HIGH_SMS_CALL_ABUSE" to 50, "HIGH_BG_EXFIL" to 50,
             "HIGH_NOTIF_WORM" to 50, "HIGH_SELF_HIDE" to 50, "HIGH_FIRST_PARTY_DROP" to 45,
             "HIGH_STARTUP_REDIRECT" to 45, "HIGH_WEBHOOK_C2" to 45, "HIGH_FOREIGN_STARTUP" to 40,
+            "HIGH_ENCRYPTED_CODE" to 55, "HIGH_SHARED_KEY" to 50, "MED_RAW_IP" to 20,
             "MED_PDF_ACTIVE" to 30, "MED_VPN_SERVICE_UNEXP" to 30, "MED_ALL_FILES" to 25,
             "MED_INSTALL_PKGS" to 25, "MED_DEBUG_BUILD" to 25, "MED_NATIVE_SHELL" to 25,
             "MED_OBFUSCATION" to 20, "MED_WEAK_TLS" to 20, "MED_CLEARTEXT_IPC" to 15, "MED_V1_SIGNING" to 15,
@@ -28,5 +29,11 @@ class RuleSetFileTest {
         // every suppress target exists
         val ids = rs.rules.map { it.id }.toSet()
         assertTrue(rs.rules.flatMap { it.suppresses }.all { it in ids })
+    }
+
+    @Test fun printedRulesVersionMatchesTheFile() {
+        val json = kotlinx.serialization.json.Json.parseToJsonElement(javaClass.classLoader.getResource("rules/weights_v1_2.json")!!.readText())
+        assertEquals(com.lam.sscanner.engine.EngineInfo.WEIGHTS_VERSION,
+            (json as kotlinx.serialization.json.JsonObject)["weightsVersion"]!!.toString().trim('"'))
     }
 }

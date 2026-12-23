@@ -14,6 +14,8 @@ class DexAnalyzer(
     startupClasses: Set<String>,
     private val rules: DexRules,
     private val hasBackgroundLocationPermission: Boolean,
+    /** Fully-qualified names of the app's launcher activities and aliases (its icon). */
+    private val launchers: Set<String> = emptySet(),
 ) {
     private val root = packageName.split('.').take(2).joinToString(".")
     private val startup = startupClasses
@@ -59,7 +61,11 @@ class DexAnalyzer(
             for (ref in m.invokes) {
                 for (sig in rules.signalsFor(ref)) {
                     if (sig.startsWith("x:")) markers += sig
-                    else if (origin != Origin.LIBRARY || sig == "api:http") add(sig, origin, "$where → ${dotted(ref.owner)}.${ref.name}")
+                    else if (sig == "api:ClipboardManager.getPrimaryClip" && m.name in PASTE_HANDLERS) continue // paste in a text field
+                    else if (origin != Origin.LIBRARY || sig == "api:http") {
+                        add(sig, origin, "$where → ${dotted(ref.owner)}.${ref.name}")
+                        if (sig == "api:http" && origin != Origin.LIBRARY) add("api:http_app", origin, "$where → ${dotted(ref.owner)}.${ref.name}")
+                    }
                 }
             }
             if (origin != Origin.LIBRARY) {
@@ -79,7 +85,8 @@ class DexAnalyzer(
                     add("sdk:hidden_webview", origin, "$where runs a hidden WebView")
                 }
             }
-            if (origin != Origin.LIBRARY && "x:component_state" in markers && 2 in m.intConsts) {
+            // Only switching off the app's own icon (its launcher) is hiding; apps switch other parts on and off all the time.
+            if (origin != Origin.LIBRARY && "x:component_state" in markers && 2 in m.intConsts && (namesLauncher(m) || isLauncherClass(dottedName))) {
                 add("dex:self_hide", origin, "$where disables an app component")
             }
             if ("x:sensor" in markers) sensorClasses[c.name] = where
@@ -122,6 +129,11 @@ class DexAnalyzer(
         if (looksLikeEndpoint(s)) strings[s] = StringHit(s, origin)
     }
 
+    private val launcherDescriptors = launchers.map { "L" + it.replace('.', '/') + ";" }.toSet()
+    /** The launcher activity itself (or a class nested in it), e.g. calling getComponentName() on itself. */
+    private fun isLauncherClass(dotted: String) = launchers.any { dotted == it || dotted.startsWith("$it$") }
+    private fun namesLauncher(m: DexMethod) = m.strings.any { it in launchers } || m.types.any { it in launcherDescriptors }
+
     private fun isBackground(cls: String) = BACKGROUND.any { extends(cls, it) }
 
     private fun extends(cls: String, base: String): Boolean {
@@ -140,6 +152,8 @@ class DexAnalyzer(
 
     companion object {
         const val MAX_STRINGS = 5000
+        // Framework callbacks for the paste menu in a text field (not OnPrimaryClipChangedListener, which clippers use)
+        private val PASTE_HANDLERS = setOf("onTextContextMenuItem", "onReceiveContent")
         private const val SERVICE = "Landroid/app/Service;"
         private val BACKGROUND = listOf(
             SERVICE, "Landroid/content/BroadcastReceiver;", "Landroidx/work/Worker;", "Landroidx/work/CoroutineWorker;",

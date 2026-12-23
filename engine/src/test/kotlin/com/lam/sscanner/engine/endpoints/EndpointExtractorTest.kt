@@ -68,4 +68,22 @@ class EndpointExtractorTest {
         assertFalse("0.0.0.0 185.12.33.4" in txt.lines())
         assertTrue(txt.lines().any { it == "# 185.12.33.4" })
     }
+
+    @Test fun bareIpWithoutSchemeIsListedButNotASignal() {
+        // version numbers ("1.3.5.7", "2.0.0.8") and DNS server lists look like addresses
+        val (set, sig) = EndpointExtractor.extract(listOf(hit("1.3.5.7"), hit("2.0.0.8"), hit("45.9.1.2", Origin.NATIVE)), fakePsl)
+        assertTrue(sig.toString(), sig.none { it.id == "endpoint:raw_ip" })
+        assertEquals(3, set.all.size)
+    }
+
+    @Test fun ipWithPortIsASignal() {
+        val (_, sig) = EndpointExtractor.extract(listOf(hit("45.9.1.2:7777")), fakePsl)
+        assertTrue(sig.any { it.id == "endpoint:raw_ip" })
+    }
+
+    @Test fun wellKnownPublicServersAreNotHidden() {
+        val known = listOf("http://9.9.9.9", "https://8.8.8.8/dns-query", "http://1.1.1.1", "http://168.63.129.16/metadata", "208.67.222.222:53")
+        val (_, sig) = EndpointExtractor.extract(known.map { hit(it) }, fakePsl)
+        assertTrue(sig.toString(), sig.none { it.id == "endpoint:raw_ip" })
+    }
 }

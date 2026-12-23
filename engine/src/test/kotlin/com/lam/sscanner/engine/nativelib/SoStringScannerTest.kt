@@ -10,16 +10,23 @@ class SoStringScannerTest {
 
     @Test fun findsShellAcrossChunkBoundary() {
         val b = ByteArray(200_000)
-        val s = "/system/bin/sh".toByteArray()
+        val s = "/system/xbin/su".toByteArray()
         System.arraycopy(s, 0, b, 65534, s.size)
         assertTrue(scan(b).signals.any { it.id == "native:shell" })
     }
 
-    @Test fun suOnlyAsWholeString() {
-        val withSu = ByteArray(100) + "su".toByteArray() + ByteArray(1) + "xxxxxxx".toByteArray()
-        // "su" is shorter than the 6-char run minimum, so it is matched separately as an exact token
-        assertTrue(scan(withSu).signals.any { it.id == "native:shell" })
+    @Test fun bareSuOrAdbIsNotACommand() {
+        // v1.07 flagged the two letters "su" found by chance in big libraries (ONNX, Qt, Chromium)
+        for (t in listOf("su", "adb", "/system/bin/sh")) {
+            assertFalse(t, scan(ByteArray(100) + t.toByteArray() + ByteArray(1)).signals.any { it.id == "native:shell" })
+        }
         assertFalse(scan("result_success_value".toByteArray()).signals.any { it.id == "native:shell" })
+    }
+
+    @Test fun realRootCommandsFlagged() {
+        for (t in listOf("/system/xbin/su", "/system/bin/su", "/sbin/su", "which su", "adb shell input tap", "getevent -lt", "magisk --sqlite")) {
+            assertTrue(t, scan(ByteArray(10) + t.toByteArray() + ByteArray(10)).signals.any { it.id == "native:shell" })
+        }
     }
 
     @Test fun rawIpStringCollected() {

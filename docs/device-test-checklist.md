@@ -54,6 +54,15 @@ Tick each item on the phone. Note anything odd with a screenshot.
 - [ ] Delete a PDF in Files, then tap **Open PDF** on its report → a new PDF is saved and opens.
 - [ ] Checking a link creates no PDF.
 
+## Fewer false alarms (v1.08, rules 1.3)
+- [ ] Scan Claude, MyDigital ID and Voi2Tx again → no longer High risk only because of "su", public DNS addresses,
+      compressed files, Google Play protection, widgets or share screens.
+- [ ] Facebook stays High: it really carries a disguised code file (`helium_standalone.dex.force-store`) that it loads later.
+- [ ] Flexcil stays High: its Facebook ad add-on can load extra code later ("Hidden add-on loads extra code").
+- [ ] OsmAnd+ and PlayerPro from Mobilism → "Signed with another developer's key" (High · +50), naming the other app.
+- [ ] Copy text from a PDF report (for example "Service") → nothing is missing.
+- [ ] Scan LaM-SScanner itself → no "Test build, not a release".
+
 ## After updating from an older version
 - [ ] Scan history, the saved baseline and trusted signers are still there.
 

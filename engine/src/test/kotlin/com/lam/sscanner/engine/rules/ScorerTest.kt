@@ -109,4 +109,36 @@ class ScorerTest {
         assertEquals(10, Scorer.score(sig("x:abc"), rs).score)
         assertEquals(0, Scorer.score(sig("z"), rs).score)
     }
+
+    private fun fired(vararg ids: String) = Scorer.score(sig(*ids), real).findings.filter { it.awarded > 0 }.map { it.ruleId }
+
+    @Test fun pushPlusPasteOrFileReadIsNotRemoteCollection() {
+        assertTrue("HIGH_FCM_C2_COMBO" !in fired("svc:fcm", "api:ClipboardManager.getPrimaryClip", "api:file_read"))
+        assertTrue("HIGH_FCM_C2_COMBO" in fired("svc:fcm", "perm:READ_SMS"))
+        assertTrue("HIGH_FCM_C2_COMBO" in fired("svc:fcm", "perm:READ_CALL_LOG"))
+    }
+
+    @Test fun cardRelayNeedsCardTalkAndARawConnection() {
+        assertTrue("CRIT_NFC_RELAY" !in fired("perm:NFC", "api:IsoDep", "api:TlsSocket"))
+        assertTrue("CRIT_NFC_RELAY" in fired("perm:NFC", "api:IsoDep.transceive", "api:Socket"))
+        assertTrue("CRIT_NFC_RELAY" in fired("perm:NFC", "svc:hce", "api:WebSocket"))
+        assertTrue("CRIT_NFC_RELAY" in fired("perm:NFC", "api:IsoDep.transceive", "api:TlsSocket"))
+    }
+
+    @Test fun backgroundCollectionNeedsTheAppsOwnUpload() {
+        assertTrue("HIGH_BG_EXFIL" !in fired("recv:BOOT_COMPLETED", "api:file_read", "api:http"))
+        assertTrue("HIGH_BG_EXFIL" in fired("recv:BOOT_COMPLETED", "api:file_read", "api:http_app"))
+    }
+
+    @Test fun encryptedFileNeedsALoaderOrInstaller() {
+        assertTrue(fired("asset:high_entropy").isEmpty())
+        assertTrue("HIGH_ENCRYPTED_CODE" in fired("asset:high_entropy", "api:dexloader"))
+        assertTrue("HIGH_ENCRYPTED_CODE" in fired("asset:high_entropy", "perm:REQUEST_INSTALL_PACKAGES"))
+        assertTrue("CRIT_HIDDEN_ASSET_DROP" !in fired("asset:high_entropy", "api:dexloader"))
+    }
+
+    @Test fun bareAddressIsMediumWebhookStaysHigh() {
+        assertEquals(listOf("MED_RAW_IP"), fired("endpoint:raw_ip"))
+        assertEquals(listOf("HIGH_WEBHOOK_C2"), fired("endpoint:webhook"))
+    }
 }

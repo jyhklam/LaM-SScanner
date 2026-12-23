@@ -25,11 +25,11 @@ class AssetScannerTest {
     @Test fun randomBlobEntropyFlagged() {
         val r = random(8192)
         assertTrue(AssetScanner.entropy(r) > 7.9)
-        assertTrue("asset:hidden_payload" in ids("assets/аbc/blob", r))
+        assertTrue("asset:high_entropy" in ids("assets/аbc/blob", r))
     }
 
     @Test fun smallRandomNotFlagged() {
-        assertFalse("asset:hidden_payload" in ids("assets/k", random(1000)))
+        assertFalse("asset:high_entropy" in ids("assets/k", random(1000)))
     }
 
     @Test fun hermesDetectedByName() {
@@ -41,4 +41,33 @@ class AssetScannerTest {
     }
 
     private fun random(n: Int) = ByteArray(n).also { SecureRandom().nextBytes(it) }
+
+    @Test fun encryptedLookingBlobIsHighEntropyNotHiddenApp() {
+        val s = ids("assets/data.bin", random(8192))
+        assertTrue("asset:high_entropy" in s)
+        assertFalse("asset:hidden_payload" in s)
+    }
+
+    @Test fun knownCompressedFormatsAreNotEncrypted() {
+        val formats = mapOf(
+            "assets/dexopt/baseline.prof" to "pro\u0000010\u0000".toByteArray(),
+            "assets/dexopt/baseline.profm" to "prm\u0000002\u0000".toByteArray(),
+            "assets/Model/seg.tflite" to byteArrayOf(0x1c, 0, 0, 0) + "TFL3".toByteArray(),
+            "assets/pack.data" to byteArrayOf(0x28, 0xb5.toByte(), 0x2f, 0xfd.toByte()),
+            "assets/x.dat" to byteArrayOf(0xfd.toByte(), 0x37, 0x7a, 0x58, 0x5a, 0),
+            "assets/y.dat" to byteArrayOf(0x1f, 0x8b.toByte(), 8),
+            "assets/z.dat" to byteArrayOf(0x04, 0x22, 0x4d, 0x18),
+            "assets/b.dat" to "BZh9".toByteArray(),
+            "assets/m.onnx" to ByteArray(0),
+        )
+        for ((name, magic) in formats) {
+            val s = ids(name, magic + random(8192))
+            assertFalse(name, "asset:high_entropy" in s || "asset:hidden_payload" in s)
+        }
+    }
+
+    @Test fun profileNameWithoutProfileMagicStillChecked() {
+        // a payload merely named like an Android Studio profile is still checked
+        assertTrue("asset:high_entropy" in ids("assets/dexopt/baseline.prof", random(8192)))
+    }
 }

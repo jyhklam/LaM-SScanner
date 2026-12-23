@@ -9,15 +9,16 @@ class DexAnalyzerTest {
     private val rules = DexRules.load { DexAnalyzerTest::class.java.classLoader.getResource(it)!!.readText() }
 
     private fun m(name: String = "run", invokes: List<Pair<String, String>> = emptyList(), strings: List<String> = emptyList(),
-                  ints: Set<Int> = emptySet(), count: Int = 10, annotations: Set<String> = emptySet(), retTrue: Boolean = false) =
-        DexMethod(name, annotations, invokes.map { MethodRef(it.first, it.second) }, strings, ints, count, retTrue)
+                  ints: Set<Int> = emptySet(), count: Int = 10, annotations: Set<String> = emptySet(), retTrue: Boolean = false,
+                  types: Set<String> = emptySet()) =
+        DexMethod(name, annotations, invokes.map { MethodRef(it.first, it.second) }, strings, ints, count, retTrue, types)
 
     private fun c(name: String, vararg methods: DexMethod, sup: String? = "Ljava/lang/Object;", ifaces: List<String> = emptyList()) =
         DexClass(name, sup, ifaces, methods.toList())
 
     private fun run(vararg classes: DexClass, pkg: String = "com.example.app", startup: Set<String> = emptySet(),
-                    bgLocation: Boolean = false, packer: Boolean = false): Set<String> {
-        val a = DexAnalyzer(pkg, startup, rules, bgLocation)
+                    bgLocation: Boolean = false, packer: Boolean = false, launchers: Set<String> = emptySet()): Set<String> {
+        val a = DexAnalyzer(pkg, startup, rules, bgLocation, launchers)
         if (packer) a.markPacker("libjiagu.so")
         classes.forEach(a::accept)
         return a.finish().signals.map { it.id }.toSet()
@@ -71,10 +72,46 @@ class DexAnalyzerTest {
         assertFalse("sdk:hidden_webview" in s)
     }
 
-    @Test fun selfHideNeedsConst2() {
+    @Test fun selfHideNeedsConst2AndTheLauncher() {
         val call = listOf("Landroid/content/pm/PackageManager;" to "setComponentEnabledSetting")
-        assertTrue("dex:self_hide" in run(c("Lcom/example/app/Main;", m(invokes = call, ints = setOf(2, 1)))))
-        assertFalse("dex:self_hide" in run(c("Lcom/example/app/Main;", m(invokes = call, ints = setOf(1)))))
+        val launcher = setOf("com.example.app.Main")
+        assertTrue("dex:self_hide" in run(c("Lcom/example/app/X;", m(invokes = call, ints = setOf(2, 1), types = setOf("Lcom/example/app/Main;"))), launchers = launcher))
+        assertTrue("dex:self_hide" in run(c("Lcom/example/app/X;", m(invokes = call, ints = setOf(2), strings = listOf("com.example.app.Main"))), launchers = launcher))
+        assertFalse("dex:self_hide" in run(c("Lcom/example/app/X;", m(invokes = call, ints = setOf(1), types = setOf("Lcom/example/app/Main;"))), launchers = launcher))
+        // getComponentName() inside the launcher activity itself names no class
+        assertTrue("dex:self_hide" in run(c("Lcom/example/app/Main;", m(invokes = call, ints = setOf(2))), launchers = launcher))
+        assertTrue("dex:self_hide" in run(c("Lcom/example/app/Main\$1;", m(invokes = call, ints = setOf(2))), launchers = launcher))
+        // switching off some other part of the app (v1.07 flagged this on Claude, Facebook, OsmAnd, Flexcil)
+        assertFalse("dex:self_hide" in run(c("Lcom/example/app/X;", m(invokes = call, ints = setOf(2), strings = listOf("com.example.app.ShareTarget"))), launchers = launcher))
+    }
+
+    @Test fun obfuscatedCodeKeepsTheAddOnChecks() {
+        // scrambled names are free for malware (R8 default), so they must not switch the add-on checks off
+        val a = DexAnalyzer("com.facebook.katana", emptySet(), rules, false)
+        assertEquals(com.lam.sscanner.engine.report.Origin.THIRD_PARTY, a.originOf("Lo/a;"))
+        assertEquals(com.lam.sscanner.engine.report.Origin.THIRD_PARTY, a.originOf("Lcom/adx/mob/Loader;"))
+        assertEquals(com.lam.sscanner.engine.report.Origin.LIBRARY, a.originOf("Lcom/fasterxml/jackson/core/JsonFactory;"))
+        assertEquals(com.lam.sscanner.engine.report.Origin.LIBRARY, a.originOf("Lcom/airbnb/lottie/k;"))
+    }
+
+    @Test fun pasteInATextFieldIsNotClipboardSnooping() {
+        val clip = listOf("Landroid/content/ClipboardManager;" to "getPrimaryClip")
+        assertFalse("api:ClipboardManager.getPrimaryClip" in run(c("Lcom/example/app/Edit;", m(name = "onTextContextMenuItem", invokes = clip))))
+        assertTrue("api:ClipboardManager.getPrimaryClip" in run(c("Lcom/example/app/Spy;", m(name = "poll", invokes = clip))))
+        // OnPrimaryClipChangedListener is how clipboard stealers watch what you copy
+        assertTrue("api:ClipboardManager.getPrimaryClip" in run(c("Lcom/example/app/Spy;", m(name = "onPrimaryClipChanged", invokes = clip))))
+        assertTrue("api:ClipboardManager.getPrimaryClip" in run(c("Lcom/example/app/Spy;", m(name = "paste", invokes = clip))))
+    }
+
+    @Test fun libraryHttpIsNotTheAppsOwnUpload() {
+        val s = run(c("Landroidx/media3/X;", m(invokes = listOf("Ljava/net/HttpURLConnection;" to "disconnect"))))
+        assertTrue("api:http" in s); assertFalse("api:http_app" in s)
+        assertTrue("api:http_app" in run(c("Lcom/example/app/Up;", m(invokes = listOf("Lokhttp3/OkHttpClient;" to "newCall")))))
+    }
+
+    @Test fun cardTransceiveAndPlainSocketsAreSeparateFromTls() {
+        val s = run(c("Lcom/example/app/R;", m(invokes = listOf("Landroid/nfc/tech/IsoDep;" to "transceive", "Ljavax/net/ssl/SSLSocketFactory;" to "createSocket"))))
+        assertTrue("api:IsoDep.transceive" in s); assertFalse("api:Socket" in s)
     }
 
     @Test fun trustAllManager() {

@@ -96,4 +96,42 @@ class ReportDocumentTest {
         assertTrue(text, text.contains("photo⟨U+202E⟩gpj.apk"))
         assertTrue(text, text.contains("Bank⟨U+2066⟩x⟨U+200F⟩"))
     }
+
+    private fun installed(evidence: Int = 1): ScanReport {
+        val many = (1..evidence).map { com.lam.sscanner.engine.report.Signal("manifest:exported_unprotected", Origin.MANIFEST, "service com.x.S$it is open") }
+        val score = Scorer.score(many, TestRules.real)
+        return report().copy(
+            target = TargetInfo(TargetKind.INSTALLED_APP, "Facebook", "ab".repeat(32), 434_846_515, "Installed app"), score = score,
+            signer = report().signer!!.copy(baseline = BaselineResult.MATCH),
+        )
+    }
+    private fun text(r: ScanReport) = ReportDocument.lines(r, "v1.08", "1.3").map { it.text }
+
+    @Test fun verdictIsShownOnce() {
+        val t = text(report())
+        assertEquals(t.toString(), 1, t.count { it.startsWith("High risk") })
+    }
+
+    @Test fun installedAppTypeLineDoesNotRepeat() {
+        assertTrue(text(installed()).toString(), "Type: Installed app · 414.7 MB" in text(installed()))
+    }
+
+    @Test fun installedAppSignerIsNotComparedWithItself() {
+        val t = text(installed())
+        assertTrue(t.none { "version you trust" in it })
+        assertTrue(t.toString(), "The key Android has on record for this installed app." in t)
+        assertTrue("Same signer as the version you trust." in text(report().copy(signer = report().signer!!.copy(baseline = BaselineResult.MATCH))))
+    }
+
+    @Test fun longEvidenceListsAreShortened() {
+        val t = text(installed(evidence = 60))
+        assertEquals(10, t.count { it.startsWith("• service com.x.S") })
+        assertTrue(t.toString(), "• … and 50 more" in t)
+    }
+
+    @Test fun coverageUsesPlainWords() {
+        val t = text(report())
+        assertTrue(t.toString(), "App code: only partly checked — classes9.dex is too big" in t)
+        assertTrue(t.none { it.startsWith("dex:") })
+    }
 }

@@ -16,6 +16,8 @@ data class DexMethod(
     val intConsts: Set<Int>,
     val instructionCount: Int,
     val returnsConstTrue: Boolean,
+    /** Classes the method names directly (const-class, new-instance), as descriptors like `Lcom/x/Main;`. */
+    val types: Set<String> = emptySet(),
 )
 
 data class DexClass(val name: String, val superName: String?, val interfaces: List<String>, val methods: List<DexMethod>)

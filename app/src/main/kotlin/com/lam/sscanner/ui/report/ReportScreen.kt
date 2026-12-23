@@ -141,7 +141,7 @@ fun ReportScreen(container: AppContainer, nav: NavHostController, id: Long) {
                     Text("SHA-256 ${c.sha256.chunked(2).joinToString(":")}", fontFamily = FontFamily.Monospace, fontSize = 10.sp)
                     if (expandAll) Text("${c.subject}\nValid ${formatDate(c.notBefore)} – ${formatDate(c.notAfter)}", fontSize = 11.sp)
                 }
-                Text(when (s.baseline) {
+                Text(if (r.target.kind == TargetKind.INSTALLED_APP) "The key Android has on record for this installed app." else when (s.baseline) {
                     BaselineResult.MATCH -> "Same signer as the installed app."
                     BaselineResult.ROTATED_OK -> "Signer changed through a verified key rotation."
                     BaselineResult.MISMATCH -> "Different signer from the version you trust!"
@@ -305,12 +305,7 @@ private fun CoverageSection(r: ScanReport, expandAll: Boolean) {
     }
 }
 
-private fun checkName(id: String) = mapOf(
-    "hash" to "File fingerprint", "zip.headers" to "Archive structure", "manifest" to "App manifest", "resources.xml" to "App resources",
-    "dex" to "App code", "native" to "Native libraries", "assets" to "Hidden files", "signature" to "Signature", "splits" to "Split APKs",
-    "endpoints" to "Internet addresses", "filename" to "File name", "content.type" to "File type", "archive.peek" to "Archive contents",
-    "pdf.active" to "PDF actions", "attachment" to "Attachment checks", "identity.label" to "App name", "identity" to "Genuine-app check",
-).getOrDefault(id, id)
+private fun checkName(id: String) = com.lam.sscanner.engine.report.ReportDocument.checkName(id)
 
 /** "Chrome", "Play Store", or "Package installer (sideloaded)" when nothing better is known. */
 internal fun installedBy(src: com.lam.sscanner.engine.identity.InstallSource): String =

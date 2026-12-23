@@ -13,8 +13,11 @@ object SoStringScanner {
     private const val MAX_RUN = 4096
     private val URL = Regex("""(?:https?|wss?)://[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]{3,}""")
     private val IP = Regex("""\b(?:\d{1,3}\.){3}\d{1,3}\b""")
-    private val SHELL_SUBSTRINGS = listOf("/system/bin/sh", "/system/xbin/su", "/sbin/su", "adb shell", "getevent")
-    private val SHELL_TOKENS = setOf("su", "adb", "sh -c")
+    // Only real root/shell commands. Bare "su"/"adb" and "/system/bin/sh" turn up by chance in big libraries
+    // (ONNX, Qt, Chromium, libc++), so they are not evidence on their own.
+    private val SHELL_SUBSTRINGS = listOf("/system/xbin/su", "/system/bin/su", "/sbin/su", "/su/bin/su", "which su", "adb shell",
+        "getevent", "sendevent", "magisk")
+    private val SHELL_TOKENS = emptySet<String>()
 
     fun scan(input: InputStream, origin: String, maxBytes: Long): SoResult {
         val buf = ByteArray(CHUNK)

@@ -90,4 +90,38 @@ class ManifestAnalyzerTest {
     @Test fun vpnServiceSignal() {
         assertTrue("svc:vpn" in ids(manifest("com.ex", components = withLauncher(el("service", "name" to ".V", "permission" to "android.permission.BIND_VPN_SERVICE")))))
     }
+
+    @Test fun googlePlayProtectionIsNotAWrapper() {
+        assertFalse("manifest:foreign_startup" in ids(manifest("my.mimos.signetclient", appAttrs = listOf("name" to "com.pairip.application.Application"), components = withLauncher())))
+    }
+
+    private fun exported(type: String, action: String?) = el(type, "name" to ".C", "exported" to true,
+        children = if (action == null) emptyList() else listOf(el("intent-filter", children = listOf(el("action", "name" to action)))))
+
+    @Test fun normalOpenPartsAreNotLooseSettings() {
+        for ((type, action) in listOf("activity" to "android.intent.action.SEND", "activity" to "android.intent.action.VIEW", "activity" to null,
+                "activity-alias" to "android.intent.action.SEND_MULTIPLE", "receiver" to "android.appwidget.action.APPWIDGET_UPDATE",
+                "receiver" to "android.intent.action.MEDIA_BUTTON", "service" to "android.media.browse.MediaBrowserService",
+                "service" to "androidx.car.app.CarAppService", "service" to "androidx.media3.session.MediaSessionService")) {
+            assertFalse("$type $action", "manifest:exported_unprotected" in ids(manifest("com.ex", components = withLauncher(exported(type, action)))))
+        }
+    }
+
+    @Test fun openServicesReceiversAndProvidersStillCount() {
+        for ((type, action) in listOf("service" to "com.ex.action.RUN", "receiver" to "com.ex.action.DO", "provider" to null)) {
+            assertTrue("$type $action", "manifest:exported_unprotected" in ids(manifest("com.ex", components = withLauncher(exported(type, action)))))
+        }
+    }
+
+    @Test fun androidxLibraryReceiversDoNotMeanAutostart() {
+        val s = ids(manifest("com.ex", components = withLauncher(el("receiver", "name" to "androidx.work.impl.background.systemalarm.RescheduleReceiver",
+            "exported" to false, children = listOf(el("intent-filter", children = listOf(el("action", "name" to "android.intent.action.BOOT_COMPLETED"))))))))
+        assertFalse("recv:BOOT_COMPLETED" in s)
+    }
+
+    @Test fun openReceiverBorrowingAnAndroidxNameStillCounts() {
+        val s = ids(manifest("com.ex", components = withLauncher(el("receiver", "name" to "androidx.work.Boot", "exported" to true,
+            children = listOf(el("intent-filter", children = listOf(el("action", "name" to "android.intent.action.BOOT_COMPLETED"))))))))
+        assertTrue("recv:BOOT_COMPLETED" in s)
+    }
 }
