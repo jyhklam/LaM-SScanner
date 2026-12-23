@@ -17,6 +17,7 @@ class ReportCodecTest {
             signer = null, endpoints = null,
             notes = listOf("n1"), scannedAt = 99,
             appLabel = "Maybank2u",
+            installSource = com.lam.sscanner.engine.identity.InstallSource("com.android.vending", "com.whatsapp", "WhatsApp"),
         )
         assertEquals(r, ReportCodec.decode(ReportCodec.encode(r)))
     }
@@ -26,5 +27,6 @@ class ReportCodecTest {
             "h", null, null, null, null, null, emptyList(), 5)
         val old = ReportCodec.encode(r).replace(",\"label\":null", "")
         assertEquals(null, ReportCodec.decode(old).appLabel)
+        assertEquals(null, ReportCodec.decode(ReportCodec.encode(r).replace(",\"inst\":null", "")).installSource)
     }
 }

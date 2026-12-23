@@ -5,6 +5,9 @@ import com.lam.sscanner.engine.assets.AssetScanner
 import com.lam.sscanner.engine.attach.AttachmentRules
 import com.lam.sscanner.engine.attach.AttachmentScanner
 import com.lam.sscanner.engine.axml.ArscLookup
+import com.lam.sscanner.engine.identity.BrandCatalog
+import com.lam.sscanner.engine.identity.IdentityCheck
+import com.lam.sscanner.engine.identity.InstallSource
 import com.lam.sscanner.engine.axml.ArscStrings
 import com.lam.sscanner.engine.axml.AxmlParser
 import com.lam.sscanner.engine.axml.AxmlResult
@@ -49,6 +52,10 @@ import com.lam.sscanner.engine.zip.ZipInspection
 interface BaselineLookup {
     fun trusted(packageName: String): TrustedSigners?
     fun expected(packageName: String): Set<String>
+    /** Packages learned on this phone as official apps of [brandId] (store installs). */
+    fun officialPackages(brandId: String): Set<String> = emptySet()
+    /** The genuine key of [packageName] as last seen from a reference store on this phone. */
+    fun officialSigners(packageName: String): TrustedSigners? = null
 }
 
 /** Facade that runs every analyzer, records coverage per check and scores the evidence. */
@@ -60,6 +67,8 @@ class Scanner(
     private val dexReader: DexReader,
     private val verifier: SignatureVerifier,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Null skips the genuine-app check. */
+    private val brands: BrandCatalog? = null,
 ) {
     companion object {
         const val DEX_CAP = 64 shl 20
@@ -171,7 +180,10 @@ class Scanner(
         return analyze(ctx, parts, TargetInfo(if (isBundle) TargetKind.BUNDLE else TargetKind.APK, displayName, sha, src.size, source), trusted, expected, progress, lookup)
     }
 
-    fun scanInstalled(displayName: String, parts: List<Pair<String, RandomAccessSource?>>, trusted: TrustedSigners?, expected: Set<String>): ScanReport {
+    fun scanInstalled(
+        displayName: String, parts: List<Pair<String, RandomAccessSource?>>, trusted: TrustedSigners?, expected: Set<String>,
+        lookup: BaselineLookup? = null, installSource: InstallSource? = null,
+    ): ScanReport {
         val ctx = Ctx(ScanBudget())
         val base = parts.firstOrNull()?.second
         var sha: String? = null
@@ -188,12 +200,12 @@ class Scanner(
             if (z.incomplete != null) ctx.set("zip.headers", CheckState.FAILED, "$name: ${z.incomplete}") else readable += Part(name, s, z, EntryStreamer(s, ctx.budget))
         }
         val total = parts.sumOf { it.second?.size ?: 0L }
-        return analyze(ctx, readable, TargetInfo(TargetKind.INSTALLED_APP, displayName, sha, total, "Installed app"), trusted, expected, progress = {})
+        return analyze(ctx, readable, TargetInfo(TargetKind.INSTALLED_APP, displayName, sha, total, "Installed app"), trusted, expected, progress = {}, lookup = lookup, installSource = installSource)
     }
 
     private fun analyze(
         ctx: Ctx, parts: List<Part>, target: TargetInfo, trustedIn: TrustedSigners?, expectedIn: Set<String>, progress: (String) -> Unit,
-        lookup: BaselineLookup? = null,
+        lookup: BaselineLookup? = null, installSource: InstallSource? = null,
     ): ScanReport {
         val withManifest = parts.filter { it.zip.find("AndroidManifest.xml") != null }
         val base = withManifest.firstOrNull { BundleReader.isBase(it.name) } ?: withManifest.firstOrNull()
@@ -304,6 +316,14 @@ class Scanner(
             if (baseline == BaselineResult.NO_BASELINE) ctx.notes += "No trusted baseline"
         }
 
+        // Genuine-app check (spec 5): does it pretend to be a known brand's app?
+        if (brands != null && pkg != null) ctx.step("identity") {
+            val installed = target.kind == TargetKind.INSTALLED_APP
+            val claim = brands.claim(appLabel ?: target.displayName.takeIf { installed }, pkg, target.displayName.takeIf { !installed })
+            ctx.signals += IdentityCheck.signals(claim, pkg, signer, lookup, installSource?.fromReferenceStore == true)
+        }
+        installSource?.let { ctx.signals += it.signals() }
+
         // Endpoints
         var endpoints: EndpointSet? = null
         ctx.step("endpoints") {
@@ -311,7 +331,7 @@ class Scanner(
             endpoints = set
             ctx.signals += sig
         }
-        return finish(ctx, target, m, signer, expected, endpoints, appLabel)
+        return finish(ctx, target, m, signer, expected, endpoints, appLabel, installSource)
     }
 
     /** The app's name: literal manifest text, or a string looked up in resources.arsc. Failure is PARTIAL, never tampering. */
@@ -350,13 +370,15 @@ class Scanner(
         if (z.tamper.isNotEmpty()) ctx.signals += Signal("zip:tamper", Origin.ARCHIVE, "$name: " + z.tamper.take(3).joinToString("; "))
     }
 
-    private fun finish(ctx: Ctx, target: TargetInfo, m: ManifestModel?, signer: SignerSummary?, expected: Set<String>, endpoints: EndpointSet? = null, appLabel: String? = null): ScanReport {
+    private fun finish(ctx: Ctx, target: TargetInfo, m: ManifestModel?, signer: SignerSummary?, expected: Set<String>, endpoints: EndpointSet? = null, appLabel: String? = null,
+                       installSource: InstallSource? = null): ScanReport {
         val score = Scorer.score(ctx.signals, rules, expected)
         val coverage = Coverage(ctx.checks.values.toList())
         return ScanReport(
             target = target, score = score, coverage = coverage, headline = Verdicts.headline(score, coverage),
             packageName = m?.packageName, versionName = m?.versionName, versionCode = m?.versionCode,
             signer = signer, endpoints = endpoints, notes = ctx.notes.distinct(), scannedAt = clock(), appLabel = appLabel,
+            installSource = installSource,
         )
     }
 }
@@ -373,5 +395,6 @@ object EngineFactory {
             registrable = registrable,
             dexReader = dexReader,
             verifier = verifier,
+            brands = BrandCatalog.fromResources(),
         )
 }

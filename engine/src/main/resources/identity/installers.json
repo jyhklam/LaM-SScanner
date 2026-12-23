@@ -1,0 +1,9 @@
+{
+  "_doc": "Who installed an app. Anything not listed is 'another app'. referenceStores: stores whose installs define the genuine app (spec 5.3). com.lam.sscanner (its own Install button) counts like a file manager.",
+  "referenceStores": ["com.android.vending", "com.hihonor.appmarket"],
+  "store": ["com.android.vending", "com.hihonor.appmarket", "com.huawei.appmarket", "com.sec.android.app.samsungapps", "com.xiaomi.market", "com.heytap.market", "com.oppo.market", "com.amazon.venezia", "org.fdroid.fdroid"],
+  "browser": ["com.android.chrome", "com.chrome.beta", "org.mozilla.firefox", "com.microsoft.emmx", "com.sec.android.app.sbrowser", "com.opera.browser", "com.opera.mini.native", "com.brave.browser", "com.hihonor.baidu.browser", "com.hihonor.browser", "com.huawei.browser", "com.android.browser", "com.UCMobile.intl", "com.duckduckgo.mobile.android"],
+  "fileManager": ["com.hihonor.filemanager", "com.huawei.filemanager", "com.google.android.apps.nbu.files", "com.google.android.documentsui", "com.android.documentsui", "com.mi.android.globalFileexplorer", "com.sec.android.app.myfiles", "com.lam.sscanner"],
+  "systemInstaller": ["com.android.packageinstaller", "com.google.android.packageinstaller", "android"],
+  "messaging": ["com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.thunderdog.challegram", "com.facebook.orca", "jp.naver.line.android", "com.tencent.mm"]
+}

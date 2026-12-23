@@ -61,4 +61,6 @@ data class ScanReport(
     val scannedAt: Long,
     /** The app's own name, read from its manifest and resources.arsc (null when it couldn't be read). */
     val appLabel: String? = null,
+    /** Installed-app scans: who installed it. */
+    val installSource: com.lam.sscanner.engine.identity.InstallSource? = null,
 )
