@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>LaM-SScanner – link result (Option A style)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--bg:#0f1115;--card:#1a1d24;--ink:#e8eaf0;--mute:#9aa1ad;--line:#2a2f3a;--blue:#4f8cff}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9ebef;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b1f27}
+  h1{font-size:20px;margin:24px 24px 4px} p.lead{margin:0 24px 20px;color:#4b5260;font-size:14px;max-width:950px}
+  .row{display:flex;gap:28px;flex-wrap:wrap;padding:0 24px 32px;align-items:flex-start}
+  .opt{width:330px} .opt h2{font-size:16px;margin:0 0 10px}
+  .phone{background:var(--bg);color:var(--ink);border-radius:28px;padding:14px 14px 18px;border:6px solid #23262d;
+         height:700px;overflow:hidden;font-size:13.5px;line-height:1.4}
+  .bar{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;margin-bottom:10px}
+  .file{color:var(--mute);font-size:12px}
+  .verdict{border-radius:16px;padding:14px;margin:8px 0 12px}
+  .verdict .t{font-size:21px;font-weight:700} .verdict .s{font-size:12px;margin-top:2px}
+  .red{background:#3a1416;border:1px solid #5c2226} .red .t{color:#ff8b8e} .red .s{color:#f3b9bb}
+  .amb{background:#3a2a0c;border:1px solid #5a4214} .amb .t{color:#f5b84a} .amb .s{color:#f1d39b}
+  .grn{background:#10291d;border:1px solid #1f4a33} .grn .t{color:#5fd39a} .grn .s{color:#b5e6cc}
+  .url{background:#141821;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:ui-monospace,Consolas,monospace;
+       font-size:12px;word-break:break-all;color:#8d96a8;margin-bottom:10px}
+  .url .rd{color:#fff;background:#4a1d20;border-radius:4px;padding:0 3px;font-weight:700}
+  .url .rg{color:#fff;background:#1b3d2b;border-radius:4px;padding:0 3px;font-weight:700}
+  .lbl{font-family:system-ui;font-size:10.5px;color:var(--mute);margin-top:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:9px}
+  .card b{color:#fff} .why{color:#c9cdd6;margin-top:4px}
+  .badge{float:right;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:9px}
+  .b-r{background:#3a1416;color:#ff8b8e} .b-a{background:#3a2a0c;color:#f5b84a}
+  .next{background:#141821;border:1px dashed #3a4152;border-radius:12px;padding:10px;color:#dfe3ea;font-size:12.5px;margin-bottom:9px}
+  .btn{display:block;text-align:center;border-radius:12px;padding:10px 6px;font-weight:600;font-size:13px;margin-top:8px}
+  .btn.p{background:#2a5bd7;color:#fff} .btn.g{border:1px solid #3a4152;color:var(--mute)} .btn.s{background:#2b3140;color:#fff}
+  .checks{font-size:11px;color:var(--mute);margin-top:8px}
+</style></head><body>
+<h1>Link result — Option A style, three outcomes</h1>
+<p class="lead">You share a WhatsApp message to LaM-SScanner. If it holds several links you pick one first. Nothing opens until you tap a button, and only http/https links get an "Open in browser" button at all. The <span style="background:#4a1d20;color:#fff;padding:0 3px;border-radius:3px">highlighted</span> part of the address is the real owner of the link.</p>
+<div class="row">
+
+<div class="opt"><h2>1 · Suspicious link</h2>
+<div class="phone">
+  <div class="bar"><span>10:42</span><span>LaM-SScanner</span></div>
+  <div class="file">Shared from WhatsApp · link 1 of 2</div>
+  <div class="verdict red"><div class="t">Suspicious link</div><div class="s">This is not Maybank's website. Don't enter any details.</div></div>
+  <div class="url">https://maybank2u.com.my-secure.<span class="rd">verify-login.xyz</span>/login
+    <div class="lbl">Real owner: verify-login.xyz</div></div>
+  <div class="card"><span class="badge b-r">Critical</span><b>Pretends to be Maybank</b>
+    <div class="why">"maybank2u" is only decoration at the front. The site actually belongs to verify-login.xyz.</div></div>
+  <div class="card"><span class="badge b-a">Caution</span><b>Unusual web address ending</b>
+    <div class="why">".xyz" addresses are cheap and common in scams. Banks in Malaysia use .com.my.</div></div>
+  <div class="next"><b>What to do:</b> don't open it. If you're worried about your account, open the Maybank app yourself.</div>
+  <div class="btn p">Open official Maybank app</div>
+  <div class="btn g">Open in browser anyway</div>
+  <div class="checks">Checked offline: real owner · lookalike letters · brand names · login in address · raw IP · APK download · short link</div>
+</div></div>
+
+<div class="opt"><h2>2 · Destination unknown</h2>
+<div class="phone">
+  <div class="bar"><span>10:42</span><span>LaM-SScanner</span></div>
+  <div class="file">Shared from WhatsApp</div>
+  <div class="verdict amb"><div class="t">Destination unknown</div><div class="s">This is a short link. LaM-SScanner can't see where it really goes without going online.</div></div>
+  <div class="url">https://<span class="rd">bit.ly</span>/3Pk9xQ2
+    <div class="lbl">Real owner: bit.ly (link shortener)</div></div>
+  <div class="card"><span class="badge b-a">Caution</span><b>Hidden destination</b>
+    <div class="why">Short links can point anywhere, including fake bank or parcel pages.</div></div>
+  <div class="next"><b>What to do:</b> ask the sender what it is. If it's about a parcel, bank or payment, use the official app instead of this link.</div>
+  <div class="btn s">Choose official app…</div>
+  <div class="btn g">Open in browser anyway</div>
+  <div class="checks">Checked offline. Following short links online comes in a later version (optional).</div>
+</div></div>
+
+<div class="opt"><h2>3 · No suspicious indicators</h2>
+<div class="phone">
+  <div class="bar"><span>10:42</span><span>LaM-SScanner</span></div>
+  <div class="file">Shared from WhatsApp</div>
+  <div class="verdict grn"><div class="t">No suspicious indicators found</div><div class="s">Offline checks found nothing wrong. This doesn't prove the page or the sender is genuine.</div></div>
+  <div class="url">https://www.<span class="rg">pos.com.my</span>/send/ratecard
+    <div class="lbl">Real owner: pos.com.my · ✓ on LaM-SScanner's official list (Pos Malaysia)</div></div>
+  <div class="next"><b>Still careful:</b> never enter banking passwords or TAC/OTP codes from a link someone sent you.</div>
+  <div class="btn p">Open in browser</div>
+  <div class="btn g">Close</div>
+  <div class="checks">Checked offline: real owner · lookalike letters · brand names · login in address · raw IP · APK download · short link</div>
+</div></div>
+
+</div></body></html>

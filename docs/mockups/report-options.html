@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>LaM-SScanner – report style options</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--bg:#0f1115;--card:#1a1d24;--ink:#e8eaf0;--mute:#9aa1ad;--line:#2a2f3a;
+        --red:#e5484d;--redbg:#3a1416;--amber:#f5a524;--ambg:#3a2a0c;--green:#30a46c;--blue:#4f8cff}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9ebef;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b1f27}
+  h1{font-size:20px;margin:24px 24px 4px} p.lead{margin:0 24px 20px;color:#4b5260;font-size:14px;max-width:900px}
+  .row{display:flex;gap:28px;flex-wrap:wrap;padding:0 24px 32px;align-items:flex-start}
+  .opt{width:330px}
+  .opt h2{font-size:16px;margin:0 0 2px} .opt .sub{font-size:13px;color:#4b5260;margin:0 0 10px;min-height:54px}
+  .phone{background:var(--bg);color:var(--ink);border-radius:28px;padding:14px 14px 18px;border:6px solid #23262d;
+         height:720px;overflow:hidden;font-size:13.5px;line-height:1.4}
+  .bar{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;margin-bottom:10px}
+  .file{color:var(--mute);font-size:12px}
+  .verdict{border-radius:16px;padding:14px;margin:8px 0 12px;background:var(--redbg);border:1px solid #5c2226}
+  .verdict .t{font-size:22px;font-weight:700;color:#ff8b8e}
+  .verdict .s{font-size:12px;color:#f3b9bb}
+  .score{float:right;font-size:28px;font-weight:800;color:#ff8b8e}
+  .cov{font-size:11.5px;color:var(--mute);margin-top:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:9px}
+  .card b{color:#fff}
+  .pts{float:right;font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;background:var(--redbg);color:#ff8b8e}
+  .pts.a{background:var(--ambg);color:var(--amber)}
+  .why{color:#c9cdd6;margin-top:4px}
+  .chip{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;background:#232835;color:#aab4c8;
+        border:1px solid #333a49;border-radius:6px;padding:1px 6px;margin:4px 4px 0 0}
+  .more{color:var(--blue);font-size:12.5px;margin-top:6px}
+  .act{display:flex;gap:8px;margin-top:10px}
+  .btn{flex:1;text-align:center;border-radius:12px;padding:10px 6px;font-weight:600;font-size:13px}
+  .btn.p{background:#2b3140;color:#fff} .btn.g{border:1px solid #3a4152;color:var(--mute)}
+  .next{background:#141821;border:1px dashed #3a4152;border-radius:12px;padding:10px;color:#dfe3ea;font-size:12.5px;margin-bottom:9px}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#aab4c8}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.r{text-align:right;color:#ff8b8e;font-weight:700;white-space:nowrap}
+  .sec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:10px 0 5px}
+  .pick{font-size:12.5px;color:#1b1f27;margin-top:10px}
+</style></head><body>
+<h1>How should the report read? — three options</h1>
+<p class="lead">Same example in all three: an APK shared from WhatsApp called <b>PosLaju_Tracking.apk</b>, a common courier-scam lure. It scores High risk. Pick the one closest to how you'd read it, or mix (e.g. "A's top, C's details").</p>
+<div class="row">
+
+<!-- OPTION A -->
+<div class="opt">
+  <h2>A · Plain language first</h2>
+  <p class="sub">One sentence per finding, in everyday words. Technical details are hidden behind "Show details" — one tap away.</p>
+  <div class="phone">
+    <div class="bar"><span>10:42</span><span>LaM-SScanner</span></div>
+    <div class="file">Shared from WhatsApp · PosLaju_Tracking.apk</div>
+    <div class="verdict"><span class="score">100</span><div class="t">High risk</div>
+      <div class="s">Don't install this app.</div>
+      <div class="cov">✓ All checks completed</div></div>
+    <div class="card"><b>Can take over your banking apps</b>
+      <div class="why">It can read your screen and draw fake login pages on top of your bank app.</div>
+      <div class="more">Show details ›</div></div>
+    <div class="card"><b>Steals SMS codes (OTP)</b>
+      <div class="why">It reads your text messages and sends them to a server on the internet.</div>
+      <div class="more">Show details ›</div></div>
+    <div class="card"><b>Hides its own icon</b>
+      <div class="why">After you open it once, it disappears from your app list so you can't find it.</div>
+      <div class="more">Show details ›</div></div>
+    <div class="next"><b>What to do:</b> delete the file. Pos Laju never sends tracking apps — use the official app or website.</div>
+    <div class="act"><div class="btn p">Delete file</div><div class="btn g">Full report</div></div>
+  </div>
+</div>
+
+<!-- OPTION B -->
+<div class="opt">
+  <h2>B · Plain words + evidence tags</h2>
+  <p class="sub">Same everyday sentence, with small tags under it showing the exact permission or code that triggered it. You can glance at either.</p>
+  <div class="phone">
+    <div class="bar"><span>10:42</span><span>LaM-SScanner</span></div>
+    <div class="file">Shared from WhatsApp · PosLaju_Tracking.apk</div>
+    <div class="verdict"><span class="score">100</span><div class="t">High risk</div>
+      <div class="s">Don't install this app.</div>
+      <div class="cov">✓ All checks completed · SHA-256 3f9a…c21e</div></div>
+    <div class="card"><span class="pts">+85</span><b>Can take over your banking apps</b>
+      <div class="why">Reads your screen and draws fake login pages over your bank app.</div>
+      <span class="chip">BIND_ACCESSIBILITY_SERVICE</span><span class="chip">SYSTEM_ALERT_WINDOW</span><span class="chip">INTERNET</span></div>
+    <div class="card"><span class="pts a">+55</span><b>Steals SMS codes (OTP)</b>
+      <div class="why">Reads your texts and uploads them to a server.</div>
+      <span class="chip">READ_SMS</span><span class="chip">HttpURLConnection</span><span class="chip">first-party code</span></div>
+    <div class="card"><span class="pts a">+50</span><b>Hides its own icon</b>
+      <div class="why">Removes itself from your app list after first launch.</div>
+      <span class="chip">setComponentEnabledSetting(DISABLED)</span></div>
+    <div class="next"><b>What to do:</b> delete the file. Pos Laju never sends tracking apps.</div>
+    <div class="act"><div class="btn p">Delete file</div><div class="btn g">Full report</div></div>
+  </div>
+</div>
+
+<!-- OPTION C -->
+<div class="opt">
+  <h2>C · Technical first</h2>
+  <p class="sub">Rule IDs, points and evidence in a compact table, like a security tool. A short plain caption sits under each rule.</p>
+  <div class="phone">
+    <div class="bar"><span>10:42</span><span>LaM-SScanner</span></div>
+    <div class="file">PosLaju_Tracking.apk · com.pl.track.v2 · v1.0.3</div>
+    <div class="verdict"><span class="score">100</span><div class="t">High risk</div>
+      <div class="s">Raw 190 → clamped 100 · 3 rules fired · 1 suppressed</div>
+      <div class="cov">Coverage: COMPLETE (zip, manifest, dex×3, sign v2, so×2)</div></div>
+    <div class="sec">Findings</div>
+    <table>
+      <tr><td><span class="mono">CRIT_BANK_OVERLAY</span><br><span style="color:#9aa1ad">screen-reading + overlay + network</span></td><td class="r">+85</td></tr>
+      <tr><td><span class="mono">HIGH_OTP_EXFIL</span><br><span style="color:#9aa1ad">READ_SMS → HTTP upload</span></td><td class="r">+55</td></tr>
+      <tr><td><span class="mono">HIGH_SELF_HIDE</span><br><span style="color:#9aa1ad">disables own launcher</span></td><td class="r">+50</td></tr>
+      <tr><td><span class="mono">LOW_INTERNET</span> <span style="color:#9aa1ad">(suppressed)</span></td><td class="r" style="color:#6b7280">0</td></tr>
+    </table>
+    <div class="sec">Signer</div>
+    <div class="mono">v1 ✗ · v2 ✓ · v3 ✗ · debug key: no<br>SHA-256 a1:7c:…:9e · No trusted baseline</div>
+    <div class="sec">Endpoints</div>
+    <div class="mono">185.xx.xx.12 (raw IP) · api.pl-track[.]top</div>
+    <div class="act"><div class="btn p">Delete file</div><div class="btn g">Copy hosts</div></div>
+  </div>
+</div>
+
+</div>
+</body></html>

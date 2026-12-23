@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>LaM-SScanner – home screen suggestion</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--bg:#0f1115;--card:#1a1d24;--ink:#e8eaf0;--mute:#9aa1ad;--line:#2a2f3a;--blue:#4f8cff}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9ebef;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b1f27}
+  h1{font-size:20px;margin:24px 24px 4px} p.lead{margin:0 24px 20px;color:#4b5260;font-size:14px;max-width:950px}
+  .row{display:flex;gap:28px;flex-wrap:wrap;padding:0 24px 32px;align-items:flex-start}
+  .opt{width:330px} .opt h2{font-size:16px;margin:0 0 10px}
+  .notes{width:420px;font-size:13.5px;color:#2d333d;line-height:1.5} .notes li{margin-bottom:8px}
+  .phone{background:var(--bg);color:var(--ink);border-radius:28px;padding:14px 14px 0;border:6px solid #23262d;
+         height:720px;overflow:hidden;font-size:13.5px;line-height:1.4;display:flex;flex-direction:column}
+  .bar{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;margin-bottom:12px}
+  .title{font-size:22px;font-weight:700;margin-bottom:2px} .tag{font-size:11.5px;color:#5fd39a;margin-bottom:14px}
+  .hero{background:linear-gradient(160deg,#2a5bd7,#1d3f9a);border-radius:20px;padding:18px;text-align:center;margin-bottom:10px}
+  .hero .big{font-size:18px;font-weight:700;color:#fff} .hero .sm{font-size:12px;color:#d6e2ff;margin-top:4px}
+  .icon{font-size:30px;margin-bottom:6px}
+  .two{display:flex;gap:8px;margin-bottom:14px}
+  .sbtn{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px;font-size:12.5px;font-weight:600;text-align:center}
+  .sbtn span{display:block;font-weight:400;color:var(--mute);font-size:11px;margin-top:2px}
+  .sec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:2px 0 6px;display:flex;justify-content:space-between}
+  .sec a{color:var(--blue);text-transform:none;letter-spacing:0}
+  .item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:7px}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .r{background:#e5484d} .a{background:#f5a524} .g{background:#30a46c}
+  .item .n{font-weight:600;font-size:12.5px} .item .m{font-size:11px;color:var(--mute)}
+  .item .v{margin-left:auto;font-size:11px;font-weight:700;text-align:right}
+  .vr{color:#ff8b8e} .va{color:#f5b84a} .vg{color:#5fd39a}
+  .nav{margin-top:auto;display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:10px 0 12px;font-size:11px;color:var(--mute)}
+  .nav .on{color:#fff;font-weight:700}
+</style></head><body>
+<h1>Home screen — suggestion</h1>
+<p class="lead">Built around your main job: checking a sideloaded APK before installing it. Everything else is one step lower.</p>
+<div class="row">
+<div class="opt"><h2>Home (Scan tab)</h2>
+<div class="phone">
+  <div class="bar"><span>10:42</span><span></span></div>
+  <div class="title">LaM-SScanner</div>
+  <div class="tag">● Offline — nothing you scan leaves this phone</div>
+  <div class="hero"><div class="icon">📦</div><div class="big">Scan an APK before installing</div>
+    <div class="sm">Opens your Downloads · .apk .xapk .apks .apkm</div></div>
+  <div class="two">
+    <div class="sbtn">🔗 Check a link<span>paste or share</span></div>
+    <div class="sbtn">📄 Scan other file<span>PDF, ZIP, documents</span></div>
+  </div>
+  <div class="sec"><span>Recent results</span><a>See all</a></div>
+  <div class="item"><div class="dot r"></div><div><div class="n">PosLaju_Tracking.apk</div><div class="m">Today 10:42 · WhatsApp</div></div><div class="v vr">High risk<br>100</div></div>
+  <div class="item"><div class="dot a"></div><div><div class="n">NewPipe_v0.27.apk</div><div class="m">Yesterday · Downloads</div></div><div class="v va">Caution<br>27</div></div>
+  <div class="item"><div class="dot g"></div><div><div class="n">pos.com.my link</div><div class="m">Mon · WhatsApp</div></div><div class="v vg">No suspicious<br>indicators</div></div>
+  <div class="item"><div class="dot g"></div><div><div class="n">F-Droid.apk</div><div class="m">Mon · Downloads</div></div><div class="v vg">Low risk<br>8</div></div>
+  <div class="nav"><span class="on">Scan</span><span>Installed</span><span>Settings</span></div>
+</div></div>
+<div class="notes">
+<h2 style="font-size:16px">What's on it, and why</h2>
+<ul>
+<li><b>Big "Scan an APK" button</b> — your main use. Opens Android's file picker already in Downloads, where browsers and Telegram usually save APKs.</li>
+<li><b>Two smaller buttons</b> for links and other files — still one tap, but they don't compete with the main job.</li>
+<li><b>Recent results</b> — colour dot + verdict, tap to reopen the full report. Shared items (from WhatsApp) appear here too.</li>
+<li><b>"Offline" line</b> — a constant reminder that scanning never uploads anything.</li>
+<li><b>Bottom tabs:</b> Scan · Installed · Settings. Watchdog and Quarantine tabs appear in Milestone 2.</li>
+<li><b>Not possible in Milestone 1:</b> automatically listing new APKs in Downloads. Android blocks that without the "All files access" permission, which comes with the folder watcher in Milestone 2.</li>
+</ul></div>
+</div></body></html>
