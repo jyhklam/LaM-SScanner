@@ -24,6 +24,15 @@ object ReportDocument {
     )
     fun checkName(id: String): String = CHECK_NAMES[id] ?: id
 
+    /**
+     * Shown under the verdict for apps that came from Play Store or HONOR App Market. A store install is the developer's
+     * own copy, so a high score there means powerful abilities, not a fake. The score itself is not lowered.
+     */
+    fun storeNote(src: com.lam.sscanner.engine.identity.InstallSource): String? =
+        if (!src.fromReferenceStore) null
+        else "Installed by ${src.initiatorLabel ?: src.installer}: this is the developer's own copy. " +
+            "The findings show what the app is able to do, not that it is fake."
+
     private fun stateWords(s: CheckState): String = when (s) {
         CheckState.COMPLETED -> "completed"
         CheckState.PARTIAL -> "only partly checked"
@@ -43,6 +52,7 @@ object ReportDocument {
         add(LineStyle.TITLE, "LaM-SScanner scan report")
         if (r.headline != r.score.tier.label) add(LineStyle.BODY, r.headline)
         add(LineStyle.BODY, "${r.score.tier.label} · score ${r.score.score} of 100" + if (r.coverage.complete) "" else " · scan incomplete")
+        r.installSource?.let(::storeNote)?.let { add(LineStyle.BODY, it) }
 
         heading("What was scanned")
         add(LineStyle.BODY, "Name: ${r.target.displayName}")

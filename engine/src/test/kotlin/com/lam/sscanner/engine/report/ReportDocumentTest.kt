@@ -134,4 +134,19 @@ class ReportDocumentTest {
         assertTrue(t.toString(), "App code: only partly checked — classes9.dex is too big" in t)
         assertTrue(t.none { it.startsWith("dex:") })
     }
+
+    @Test fun storeInstalledAppsSayItIsTheDevelopersOwnCopy() {
+        val play = report().copy(installSource = InstallSource("com.android.vending", null, "Play Store"))
+        val lines = ReportDocument.lines(play, "v1.09", "1.3")
+        val note = lines.indexOfFirst { it.text.startsWith("Installed by Play Store: this is the developer's own copy.") }
+        assertTrue(note in 1..3) // right under the verdict
+        assertTrue(lines[note].text.contains("what the app is able to do"))
+        assertEquals(note, ReportDocument.storeNote(play.installSource!!)?.let { n -> lines.indexOfFirst { it.text == n } })
+        assertTrue(!lines.joinToString { it.text }.contains("safe", ignoreCase = true))
+    }
+
+    @Test fun sideloadedAppsGetNoStoreNote() {
+        val text = ReportDocument.lines(report(), "v1.09", "1.3").joinToString("\n") { it.text }
+        assertTrue(!text.contains("developer's own copy"))
+    }
 }
