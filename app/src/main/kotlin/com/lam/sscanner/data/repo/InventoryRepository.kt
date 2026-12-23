@@ -52,7 +52,7 @@ class InventoryRepository(
         db.baseline().clear()
         db.baseline().upsert(apps.map {
             BaselineEntity(it.packageName, it.label, it.versionCode, it.versionName, it.signerSha256.joinToString(","),
-                it.installer, it.firstInstall, it.lastUpdate, now)
+                it.installer, it.firstInstall, it.lastUpdate, now, Checkup.sensitive(it.requestedPermissions))
         })
     }
 

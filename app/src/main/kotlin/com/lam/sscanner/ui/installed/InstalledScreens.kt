@@ -88,6 +88,7 @@ fun InstalledScreen(container: AppContainer, nav: NavHostController) {
                     FilterChip(selected = f in filters, onClick = { filters = if (f in filters) filters - f else filters + f }, label = { Text(f.label) })
                 }
             }
+            Button(onClick = { nav.navigate(Routes.CHECKUP) }, modifier = Modifier.fillMaxWidth()) { Text("Phone checkup") }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = { confirmBaseline = true }, enabled = apps != null) { Text("Save review baseline") }
                 Spacer(Modifier.padding(4.dp))

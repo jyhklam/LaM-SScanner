@@ -46,6 +46,7 @@ object Routes {
     const val LINK_PICK = "linkPick"
     const val LINK_RESULT = "linkResult/{index}"
     const val APP = "app/{pkg}"
+    const val CHECKUP = "checkup"
 
     fun scan(uri: String, source: String) = "scan/${android.net.Uri.encode(uri)}/${android.net.Uri.encode(source)}"
     fun scanApp(pkg: String) = "scanApp/$pkg"
@@ -104,6 +105,7 @@ fun LaMApp(container: AppContainer) {
                 composable(Routes.LINK_RESULT, arguments = listOf(navArgument("index") { type = NavType.IntType })) { e ->
                     LinkResultScreen(container, nav, e.arguments?.getInt("index") ?: 0)
                 }
+                composable(Routes.CHECKUP) { com.lam.sscanner.ui.installed.CheckupScreen(container, nav) }
                 composable(Routes.APP) { e -> AppDetailScreen(container, nav, e.arguments?.getString("pkg").orEmpty()) }
             }
         }
