@@ -44,6 +44,7 @@ object ReportCodec {
         } ?: JsonNull)
         put("notes", JsonArray(r.notes.map(::JsonPrimitive)))
         put("at", r.scannedAt)
+        put("label", r.appLabel)
     }.toString()
 
     fun decode(s: String): ScanReport {
@@ -67,6 +68,7 @@ object ReportCodec {
             },
             notes = o.arr("notes").map { it.jsonPrimitive.content },
             scannedAt = o.l("at")!!,
+            appLabel = o.s("label"),
         )
     }
 

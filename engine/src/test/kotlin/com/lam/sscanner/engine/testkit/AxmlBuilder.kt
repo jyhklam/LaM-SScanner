@@ -5,6 +5,8 @@ import java.io.ByteArrayOutputStream
 /** Minimal binary-XML (AXML) encoder for building test manifests. */
 class AxmlBuilder {
     data class Attr(val name: String, val value: Any, val resId: Int? = ANDROID_IDS[name], val android: Boolean = name != "package")
+    /** A resource reference value (`@0x7f…`), like a real `android:label="@string/app_name"`. */
+    data class Ref(val id: Int)
     class El(val name: String, val attrs: List<Attr> = emptyList(), val children: List<El> = emptyList())
 
     var corruptStringIndex = false
@@ -33,6 +35,7 @@ class AxmlBuilder {
                         is String -> { val si = idx(v); u32(si); u16(8); write(0); write(0x03); u32(si) }
                         is Boolean -> { u32(-1); u16(8); write(0); write(0x12); u32(if (v) -1 else 0) }
                         is Int -> { u32(-1); u16(8); write(0); write(0x10); u32(v) }
+                        is Ref -> { u32(-1); u16(8); write(0); write(0x01); u32(v.id) }
                         else -> error("bad attr")
                     }
                 }
@@ -81,7 +84,7 @@ class AxmlBuilder {
             "versionCode" to 0x0101021b, "versionName" to 0x0101021c, "minSdkVersion" to 0x0101020c,
             "targetSdkVersion" to 0x01010270, "debuggable" to 0x0101000f, "allowBackup" to 0x01010280,
             "usesCleartextTraffic" to 0x010104ec, "value" to 0x01010024, "targetActivity" to 0x01010202,
-            "resource" to 0x01010025,
+            "resource" to 0x01010025, "label" to 0x01010001,
         )
 
         fun el(name: String, vararg attrs: Pair<String, Any>, children: List<El> = emptyList()) =

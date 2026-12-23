@@ -4,6 +4,8 @@ import com.lam.sscanner.engine.analyze.ManifestAnalyzer
 import com.lam.sscanner.engine.assets.AssetScanner
 import com.lam.sscanner.engine.attach.AttachmentRules
 import com.lam.sscanner.engine.attach.AttachmentScanner
+import com.lam.sscanner.engine.axml.ArscLookup
+import com.lam.sscanner.engine.axml.ArscStrings
 import com.lam.sscanner.engine.axml.AxmlParser
 import com.lam.sscanner.engine.axml.AxmlResult
 import com.lam.sscanner.engine.axml.ManifestModel
@@ -211,6 +213,7 @@ class Scanner(
         }
         val m = manifest?.m
         val pkg = m?.packageName?.takeIf { it.isNotEmpty() }
+        val appLabel = if (base != null) readLabel(ctx, base, m?.label) else null
         val trusted = trustedIn ?: pkg?.let { p -> runCatching { lookup?.trusted(p) }.getOrNull() }
         val expected = expectedIn + (pkg?.let { p -> runCatching { lookup?.expected(p) }.getOrNull() } ?: emptySet())
         val xmlDocs = mutableListOf<XmlElement>()
@@ -308,7 +311,29 @@ class Scanner(
             endpoints = set
             ctx.signals += sig
         }
-        return finish(ctx, target, m, signer, expected, endpoints)
+        return finish(ctx, target, m, signer, expected, endpoints, appLabel)
+    }
+
+    /** The app's name: literal manifest text, or a string looked up in resources.arsc. Failure is PARTIAL, never tampering. */
+    private fun readLabel(ctx: Ctx, base: Part, raw: String?): String? {
+        if (raw == null) return null
+        if (!raw.startsWith("@0x")) return raw.take(200)
+        var label: String? = null
+        ctx.step("identity.label") {
+            val id = raw.removePrefix("@0x").toLongOrNull(16)?.toInt()
+            val e = base.zip.find("resources.arsc")
+            val why = when {
+                id == null -> "the app's name reference couldn't be read"
+                e == null -> "the app's name couldn't be read (no resources table)"
+                e.uncompressedSize > ArscStrings.MAX_BYTES -> "the app's name couldn't be read (resources table too large)"
+                else -> when (val r = ArscStrings.resolve(base.streamer.readAll(e, ArscStrings.MAX_BYTES), id)) {
+                    is ArscLookup.Found -> { label = r.value; null }
+                    is ArscLookup.NotFound -> "the app's name couldn't be read (${r.reason})"
+                }
+            }
+            if (why != null) ctx.set("identity.label", CheckState.PARTIAL, why)
+        }
+        return label
     }
 
     private class ModelHolder(val m: ManifestModel)
@@ -325,13 +350,13 @@ class Scanner(
         if (z.tamper.isNotEmpty()) ctx.signals += Signal("zip:tamper", Origin.ARCHIVE, "$name: " + z.tamper.take(3).joinToString("; "))
     }
 
-    private fun finish(ctx: Ctx, target: TargetInfo, m: ManifestModel?, signer: SignerSummary?, expected: Set<String>, endpoints: EndpointSet? = null): ScanReport {
+    private fun finish(ctx: Ctx, target: TargetInfo, m: ManifestModel?, signer: SignerSummary?, expected: Set<String>, endpoints: EndpointSet? = null, appLabel: String? = null): ScanReport {
         val score = Scorer.score(ctx.signals, rules, expected)
         val coverage = Coverage(ctx.checks.values.toList())
         return ScanReport(
             target = target, score = score, coverage = coverage, headline = Verdicts.headline(score, coverage),
             packageName = m?.packageName, versionName = m?.versionName, versionCode = m?.versionCode,
-            signer = signer, endpoints = endpoints, notes = ctx.notes.distinct(), scannedAt = clock(),
+            signer = signer, endpoints = endpoints, notes = ctx.notes.distinct(), scannedAt = clock(), appLabel = appLabel,
         )
     }
 }

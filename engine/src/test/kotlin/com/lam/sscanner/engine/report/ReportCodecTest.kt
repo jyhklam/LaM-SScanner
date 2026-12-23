@@ -16,7 +16,15 @@ class ReportCodecTest {
             packageName = "com.x", versionName = null, versionCode = 7,
             signer = null, endpoints = null,
             notes = listOf("n1"), scannedAt = 99,
+            appLabel = "Maybank2u",
         )
         assertEquals(r, ReportCodec.decode(ReportCodec.encode(r)))
+    }
+
+    @Test fun oldRecordsWithoutNewFieldsDecode() {
+        val r = ScanReport(TargetInfo(TargetKind.APK, "a.apk", null, 1, "x"), Scorer.score(emptyList(), TestRules.real), Coverage(emptyList()),
+            "h", null, null, null, null, null, emptyList(), 5)
+        val old = ReportCodec.encode(r).replace(",\"label\":null", "")
+        assertEquals(null, ReportCodec.decode(old).appLabel)
     }
 }

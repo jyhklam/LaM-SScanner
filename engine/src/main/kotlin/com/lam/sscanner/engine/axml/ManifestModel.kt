@@ -24,6 +24,8 @@ data class ManifestModel(
     val usesCleartext: Boolean?,
     val components: List<Component>,
     val metaData: Map<String, String>,
+    /** Raw application@label: literal text, or a reference like "@0x7f0b0021". */
+    val label: String? = null,
 ) {
     val launcherActivities: List<Component>
         get() = components.filter {
@@ -69,6 +71,7 @@ object ManifestReader {
             usesCleartext = app?.attrs?.get("usesCleartextTraffic")?.toBooleanStrictOrNull(),
             components = components,
             metaData = meta,
+            label = app?.attrs?.get("label")?.takeIf { it.isNotBlank() },
         )
     }
 

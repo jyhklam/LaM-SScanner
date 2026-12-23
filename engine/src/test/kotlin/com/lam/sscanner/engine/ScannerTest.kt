@@ -157,4 +157,5 @@ class ScannerLookupTest {
         assertTrue(r.score.findings.any { it.ruleId == "CRIT_CERT_MISMATCH" })
         assertEquals("EXPECTED", r.score.findings.first { it.ruleId == "MED_VPN_SERVICE_UNEXP" }.suppressedBy)
     }
+
 }
