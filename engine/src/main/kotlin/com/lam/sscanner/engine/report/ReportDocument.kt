@@ -20,6 +20,7 @@ object ReportDocument {
         "identity.label" to "App name", "resources.xml" to "Resource files", "dex" to "App code", "native" to "Native libraries",
         "assets" to "Hidden files check", "signature" to "Signature", "identity" to "Genuine-app check",
         "identity.shared_key" to "Shared-key check", "endpoints" to "Internet addresses", "attachment" to "File check",
+        "framework.code" to "Other app code (React Native, Unity, .NET)", "nested" to "App hidden inside",
         "filename" to "File name", "content.type" to "File type", "archive.peek" to "Archive contents", "pdf.active" to "PDF actions",
     )
     fun checkName(id: String): String = CHECK_NAMES[id] ?: id

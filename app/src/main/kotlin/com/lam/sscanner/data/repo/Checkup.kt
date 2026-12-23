@@ -2,6 +2,8 @@ package com.lam.sscanner.data.repo
 
 import com.lam.sscanner.data.db.BaselineEntity
 import com.lam.sscanner.engine.identity.InstallSource
+import com.lam.sscanner.engine.identity.InstallerKind
+import com.lam.sscanner.engine.identity.InstallerKinds
 import com.lam.sscanner.platform.InstalledApp
 import com.lam.sscanner.platform.InstallerLabels
 import java.text.SimpleDateFormat
@@ -51,9 +53,12 @@ object Checkup {
     fun build(apps: List<InstalledApp>, access: AccessSnapshot, baseline: List<BaselineEntity>, now: Long, self: String): List<CheckSection> {
         val byPkg = apps.associateBy { it.packageName }
         val user = apps.filter { !it.isSystem && it.packageName != self }
+        val phoneSince = apps.firstOrNull { it.packageName == "android" }?.firstInstall
+        fun needsLook(a: InstalledApp) = needsLookAt(a, phoneSince)
+        fun origin(a: InstalledApp) = originAt(a, phoneSince)
         fun entry(pkg: String, detail: String? = null): CheckEntry {
             val a = byPkg[pkg]
-            return CheckEntry(pkg, a?.label ?: pkg, detail ?: a?.let(::origin) ?: "Not visible to LaM-SScanner", a != null && needsLook(a))
+            return CheckEntry(pkg, a?.label ?: pkg, detail ?: a?.let { origin(it) } ?: "Not visible to LaM-SScanner", a != null && needsLook(a))
         }
         fun list(pkgs: Collection<String>, userOnly: Boolean = false) = pkgs.asSequence()
             .filter { it != self && (!userOnly || byPkg[it]?.isSystem != true) }
@@ -90,9 +95,25 @@ object Checkup {
         )
     }
 
-    private fun needsLook(a: InstalledApp) = !a.isSystem && !InstallSource(a.installer, a.initiator).fromReferenceStore
+    /**
+     * Sideloaded or unknown origin. Not: system apps, store installs, Phone Clone or backup restores (a system app
+     * installed them), and apps that came with the phone (no installer, installed when the phone was first set up).
+     */
+    private fun needsLookAt(a: InstalledApp, phoneSince: Long?): Boolean {
+        if (a.isSystem || cameWithPhone(a, phoneSince)) return false
+        if (InstallSource(a.installer, a.initiator).fromReferenceStore) return false
+        // Restored by Phone Clone or a backup: a preinstalled app that isn't a browser, file manager, chat app or
+        // Android's own package installer started the install. Sideloads through those still count.
+        val restored = a.initiator != null && a.initiatorIsSystem && InstallerKinds.classify(a.initiator) == InstallerKind.OTHER_APP
+        return !restored
+    }
 
-    private fun origin(a: InstalledApp) = "${InstallerLabels.label(a.installer)} · installed ${day(a.firstInstall)}" + if (a.isSystem) " · system app" else ""
+    private fun cameWithPhone(a: InstalledApp, phoneSince: Long?) =
+        a.installer == null && phoneSince != null && kotlin.math.abs(a.firstInstall - phoneSince) <= 86_400_000L
+
+    private fun originAt(a: InstalledApp, phoneSince: Long?) =
+        (if (cameWithPhone(a, phoneSince)) "Came with the phone" else InstallerLabels.label(a.installer)) +
+            " · installed ${day(a.firstInstall)}" + if (a.isSystem) " · system app" else ""
 
     private fun day(t: Long) = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(t))
 

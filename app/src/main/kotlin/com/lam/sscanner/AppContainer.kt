@@ -45,6 +45,12 @@ class AppContainer(private val ctx: Context) {
     val specialAccess by lazy { com.lam.sscanner.platform.SpecialAccess(ctx) }
     val selfPackage: String get() = ctx.packageName
 
+    /** First line of the built-in known-malware list, e.g. "MalwareBazaar APK SHA-256 · 2026-12-24 · 41234 fingerprints". */
+    val knownMalwareInfo: String by lazy {
+        runCatching { ctx.assets.open(EngineFactory.KNOWN_MALWARE_ASSET).bufferedReader().use { it.readLine() } }.getOrNull()
+            ?.removePrefix("#")?.trim() ?: "not included in this version"
+    }
+
     private val scanner: Scanner by lazy {
         EngineFactory.fromAssets({ path -> ctx.assets.open(path).bufferedReader().use { it.readText() } }, Dexlib2Reader(), ApkSigVerifier())
     }

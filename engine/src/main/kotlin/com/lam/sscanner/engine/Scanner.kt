@@ -72,6 +72,10 @@ class Scanner(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Null skips the genuine-app check. */
     private val brands: BrandCatalog? = null,
+    /** Fingerprints of known malware; null when this build has no list. */
+    private val knownMalware: com.lam.sscanner.engine.rules.KnownMalware? = null,
+    /** Bank, e-wallet and government sites, to spot fake ones inside apps. Empty skips that check. */
+    private val siteBrands: List<com.lam.sscanner.engine.link.OfficialBrand> = emptyList(),
 ) {
     companion object {
         const val DEX_CAP = 64 shl 20
@@ -80,12 +84,25 @@ class Scanner(
         const val SO_TOTAL = 256L shl 20
         private val APK_EXT = setOf("apk", "apks", "xapk", "apkm")
         private val DEX = Regex("""^classes\d*\.dex$""")
-        private val PACKERS = listOf("libjiagu", "libsecexe", "libdexhelper", "libprotectclass", "libshell", "libsecmain", "libbaiduprotect")
+        /** Library name prefixes of protection wrappers ("packers") that hide an app's real code. */
+        private val PACKERS = linkedMapOf(
+            "libjiagu" to "Jiagu (Qihoo 360)", "libsecexe" to "Bangcle", "libsecmain" to "Bangcle", "libdexhelper" to "SecNeo (Bangcle)",
+            "libshella" to "Legu (Tencent)", "libshellx" to "Legu (Tencent)", "libtup.so" to "Legu (Tencent)", "libbaiduprotect" to "Baidu protection",
+            "libexecmain" to "ijiami", "libexec.so" to "ijiami", "libprotectclass" to "ProtectClass", "libkwscmm" to "Kiwisec",
+            "libmobisec" to "Alibaba protection", "libnqshield" to "NQ Shield", "libapkprotect" to "APKProtect",
+        )
+        const val NESTED_CAP = 32 shl 20
+        private const val NESTED_MAX = 3
+        private const val NEW_KEY_DAYS = 30
+        const val FRAMEWORK_CAP = 32L shl 20
+        private const val FRAMEWORK_TOTAL = 128L shl 20
+        private const val DAY = 86_400_000L
     }
 
     private class Part(val name: String, val src: RandomAccessSource, val zip: ZipInspection, val streamer: EntryStreamer)
 
-    private class Ctx(val budget: ScanBudget) {
+    /** [depth] is 1 while scanning an app found inside another app; such inner apps aren't opened further. */
+    private class Ctx(val budget: ScanBudget, val depth: Int = 0) {
         val checks = LinkedHashMap<String, CheckResult>()
         val signals = mutableListOf<Signal>()
         val strings = mutableListOf<StringHit>()
@@ -145,8 +162,14 @@ class Scanner(
         displayName: String, source: String, src: RandomAccessSource,
         trusted: TrustedSigners? = null, expected: Set<String> = emptySet(), progress: (String) -> Unit = {},
         lookup: BaselineLookup? = null,
+    ): ScanReport = scanApkOrBundle(displayName, source, src, trusted, expected, progress, lookup, depth = 0, budget = ScanBudget())
+
+    /** Inner apps share the outer scan's [budget], so they can't make the whole scan take longer or use more memory. */
+    private fun scanApkOrBundle(
+        displayName: String, source: String, src: RandomAccessSource, trusted: TrustedSigners?, expected: Set<String>,
+        progress: (String) -> Unit, lookup: BaselineLookup?, depth: Int, budget: ScanBudget,
     ): ScanReport {
-        val ctx = Ctx(ScanBudget())
+        val ctx = Ctx(budget, depth)
         var sha: String? = null
         progress("Fingerprinting file")
         ctx.step("hash") { sha = Hashing.sha256Hex(src) }
@@ -251,8 +274,12 @@ class Scanner(
         val startup = listOfNotNull(m?.applicationClass).toSet() + m?.launcherActivities.orEmpty().flatMap { listOfNotNull(it.name, it.targetActivity) }
         val launcherNames = m?.launcherActivities.orEmpty().flatMap { listOfNotNull(it.name, it.targetActivity) }.toSet()
         val dexAnalyzer = DexAnalyzer(m?.packageName ?: "", startup, dexRules, m?.usesPermissions?.contains("android.permission.ACCESS_BACKGROUND_LOCATION") == true, launcherNames)
-        parts.flatMap { p -> p.zip.entries.filter { it.name.lowercase().contains("lib/") && PACKERS.any { k -> it.name.lowercase().substringAfterLast('/').startsWith(k) } } }
-            .firstOrNull()?.let { dexAnalyzer.markPacker(it.name.substringAfterLast('/')) }
+        // Jiagu and others also keep their loader library under assets/
+        parts.asSequence().flatMap { p -> p.zip.entries.asSequence() }.filter { it.name.startsWith("lib/") || it.name.startsWith("assets/") }.mapNotNull { e ->
+            val file = e.name.lowercase().substringAfterLast('/')
+            if (file == "ijiami.dat") return@mapNotNull e.name to "ijiami"
+            PACKERS.entries.firstOrNull { file.startsWith(it.key) }?.let { e.name to it.value }
+        }.firstOrNull()?.let { (name, tool) -> ctx.signals += Signal("packer:wrapped", Origin.NATIVE, "$name: $tool") }
         ctx.step("dex") {
             val skipped = mutableListOf<String>()
             var count = 0
@@ -289,16 +316,40 @@ class Scanner(
             if (partial.isNotEmpty()) ctx.set("native", CheckState.PARTIAL, partial.distinct().take(5).joinToString("; "))
         }
 
+        // Code that isn't in classes.dex: React Native, Unity and .NET apps keep their logic in these files.
+        // Flutter's code (libapp.so) is a native library and was read above.
+        val frameworkFiles = parts.flatMap { p -> p.zip.entries.filter { isFrameworkCode(it.name) }.map { p to it } }
+        frameworkSignals(parts).forEach { ctx.signals += it }
+        if (frameworkFiles.isNotEmpty()) ctx.step("framework.code") {
+            var total = 0L
+            val partial = mutableListOf<String>()
+            for ((p, e) in frameworkFiles) {
+                if (total >= FRAMEWORK_TOTAL) { partial += "the rest of the app's other code files were not read"; break }
+                val cap = minOf(FRAMEWORK_CAP, FRAMEWORK_TOTAL - total)
+                p.streamer.open(e, Long.MAX_VALUE).use { s ->
+                    // Only the addresses are kept: words like "su" in a script are not commands this app runs.
+                    val r = SoStringScanner.scan(s, e.name, cap)
+                    ctx.strings += r.strings.map { it.copy(origin = Origin.FIRST_PARTY) }
+                    if (r.truncated) partial += "${e.name} only partly read"
+                    total += minOf(e.uncompressedSize, cap)
+                }
+            }
+            if (partial.isNotEmpty()) ctx.set("framework.code", CheckState.PARTIAL, partial.distinct().take(5).joinToString("; "))
+        }
+
         // Assets
         progress("Looking for hidden files")
+        val nested = mutableListOf<Pair<Part, com.lam.sscanner.engine.zip.ZipEntryInfo>>()
         ctx.step("assets") {
             var n = 0
             for (p in parts) for (e in p.zip.entries.filter { it.name.startsWith("assets/") || it.name.startsWith("res/raw/") }) {
                 if (n++ > 3000) { ctx.set("assets", CheckState.PARTIAL, "more than 3000 asset files; the rest were not checked"); break }
                 val head = p.streamer.open(e, Long.MAX_VALUE).use { s -> readUpTo(s, minOf(e.uncompressedSize, AssetScanner.HEAD_BYTES.toLong()).toInt()) }
                 ctx.signals += AssetScanner.inspect(e.name, head)
+                if (AssetScanner.looksLikeApk(head)) nested += p to e
             }
         }
+        if (nested.isNotEmpty()) scanNested(ctx, nested)
 
         // Signature
         progress("Verifying signature")
@@ -318,6 +369,11 @@ class Scanner(
             ctx.signals += SignerBaseline.signals(summary)
             if (s.signers.isEmpty()) ctx.set("signature", CheckState.PARTIAL, "no valid signature found — Android would refuse to install this")
             if (baseline == BaselineResult.NO_BASELINE) ctx.notes += "No trusted baseline"
+            val now = clock()
+            s.signers.map { it.notBefore }.filter { it > 0 && now - it in 0..NEW_KEY_DAYS * DAY }.maxOrNull()?.let { made ->
+                val days = (now - made) / DAY
+                ctx.signals += Signal("sign:new_key", Origin.SIGNATURE, "its signing key was created ${if (days == 0L) "today" else "$days days"} before this scan")
+            }
         }
 
         // Genuine-app check (spec 5): does it pretend to be a known brand's app?
@@ -340,8 +396,56 @@ class Scanner(
             val (set, sig) = EndpointExtractor.extract(ctx.strings, registrable)
             endpoints = set
             ctx.signals += sig
+            if (siteBrands.isNotEmpty() && installSource?.fromReferenceStore != true) ctx.signals += com.lam.sscanner.engine.identity.FakeSiteCheck.signals(set, pkg, siteBrands, registrable)
         }
         return finish(ctx, target, m, signer, expected, endpoints, appLabel, installSource)
+    }
+
+    private fun isFrameworkCode(name: String): Boolean {
+        val n = name.lowercase()
+        return (n.startsWith("assets/") && n.endsWith(".bundle")) ||
+            n.endsWith("managed/metadata/global-metadata.dat") ||
+            (n.startsWith("assemblies/") && (n.endsWith(".dll") || n.endsWith(".blob")))
+    }
+
+    /** Which cross-platform toolkit built the app, for the report's information section. */
+    private fun frameworkSignals(parts: List<Part>): List<Signal> {
+        val names = parts.flatMap { p -> p.zip.entries.map { it.name } }
+        fun has(pred: (String) -> Boolean) = names.firstOrNull(pred)
+        return listOfNotNull(
+            has { it.endsWith("/libflutter.so") }?.let { Signal("framework:flutter", Origin.NATIVE, "Flutter ($it)") },
+            has { it.lowercase().startsWith("assets/") && it.lowercase().endsWith(".bundle") }?.let { Signal("framework:react_native", Origin.ARCHIVE, "React Native ($it)") },
+            has { it.endsWith("global-metadata.dat") || it.endsWith("/libunity.so") }?.let { Signal("framework:unity", Origin.ARCHIVE, "Unity ($it)") },
+            has { it.startsWith("assemblies/") || it.contains("libassemblies.") }?.let { Signal("framework:dotnet", Origin.ARCHIVE, ".NET / Xamarin ($it)") },
+        )
+    }
+
+    /**
+     * Apps carried inside this app (in assets or res/raw) are scanned in memory, never written to disk, and are not
+     * opened any further. A dangerous or known-malware inner app is reported on the outer app.
+     */
+    private fun scanNested(ctx: Ctx, nested: List<Pair<Part, com.lam.sscanner.engine.zip.ZipEntryInfo>>) {
+        if (ctx.depth > 0) return
+        ctx.step("nested") {
+            val skipped = mutableListOf<String>()
+            for ((p, e) in nested.take(NESTED_MAX)) {
+                if (e.uncompressedSize > NESTED_CAP) { skipped += "${e.name} is larger than 32 MB"; continue }
+                val bytes = p.streamer.readAll(e, NESTED_CAP)
+                val inner = scanApkOrBundle(e.name, "inside", com.lam.sscanner.engine.io.ByteArraySource(bytes), null, emptySet(), {}, null, depth = 1, budget = ctx.budget)
+                if (!inner.coverage.complete) skipped += "${e.name} could only be partly checked"
+                if (inner.score.findings.any { it.ruleId == "CRIT_KNOWN_MALWARE" && it.awarded > 0 }) {
+                    ctx.signals += Signal("hash:known_malware", Origin.ARCHIVE, "${e.name} is a known malware sample in MalwareBazaar" +
+                        (knownMalware?.date?.let { " (list of $it)" } ?: ""))
+                }
+                if (inner.score.tier == com.lam.sscanner.engine.report.Tier.HIGH) {
+                    val top = inner.score.findings.filter { it.awarded > 0 }.take(3).joinToString("; ") { it.title }
+                    ctx.signals += Signal("nested:high", Origin.ARCHIVE,
+                        "${e.name} is another app (${inner.packageName ?: "unknown name"}): ${inner.score.tier.label} · ${inner.score.score} — $top")
+                }
+            }
+            if (nested.size > NESTED_MAX) skipped += "only the first $NESTED_MAX hidden apps were checked"
+            if (skipped.isNotEmpty()) ctx.set("nested", CheckState.PARTIAL, skipped.joinToString("; "))
+        }
     }
 
     /** The app's name: literal manifest text, or a string looked up in resources.arsc. Failure is PARTIAL, never tampering. */
@@ -382,6 +486,11 @@ class Scanner(
 
     private fun finish(ctx: Ctx, target: TargetInfo, m: ManifestModel?, signer: SignerSummary?, expected: Set<String>, endpoints: EndpointSet? = null, appLabel: String? = null,
                        installSource: InstallSource? = null): ScanReport {
+        val sha = target.sha256
+        if (knownMalware != null && sha != null && knownMalware.contains(sha)) {
+            ctx.signals += Signal("hash:known_malware", Origin.ARCHIVE, "its fingerprint matches a known malware sample in MalwareBazaar" +
+                (knownMalware.date?.let { " (list of $it)" } ?: ""))
+        }
         val score = Scorer.score(ctx.signals, rules, expected)
         val coverage = Coverage(ctx.checks.values.toList())
         return ScanReport(
@@ -397,6 +506,10 @@ object EngineFactory {
     fun fromAssets(
         read: (String) -> String, dexReader: DexReader, verifier: SignatureVerifier,
         registrable: ((String) -> String?)? = PublicSuffixList.fromResource()::registrableDomain,
+        clock: () -> Long = System::currentTimeMillis,
+        /** Defaults to known/malware_sha256.txt when this build includes it. */
+        knownMalware: com.lam.sscanner.engine.rules.KnownMalware? =
+            runCatching { com.lam.sscanner.engine.rules.KnownMalware.parse(read(KNOWN_MALWARE_ASSET)) }.getOrNull()?.takeIf { it.size > 0 },
     ): Scanner =
         Scanner(
             rules = RuleSet.parse(read("rules/weights_v1_2.json")),
@@ -405,6 +518,11 @@ object EngineFactory {
             registrable = registrable,
             dexReader = dexReader,
             verifier = verifier,
+            clock = clock,
             brands = BrandCatalog.fromResources(),
+            knownMalware = knownMalware,
+            siteBrands = runCatching { com.lam.sscanner.engine.link.LinkInspector.fromResources().allBrands }.getOrDefault(emptyList()),
         )
+
+    const val KNOWN_MALWARE_ASSET = "known/malware_sha256.txt"
 }
