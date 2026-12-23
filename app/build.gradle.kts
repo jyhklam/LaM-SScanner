@@ -27,8 +27,9 @@ android {
             create("lam") {
                 storeFile = file(lamKeystore)
                 storePassword = System.getenv("LAMSS_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("LAMSS_KEY_ALIAS")
-                keyPassword = System.getenv("LAMSS_KEY_PASSWORD")
+                // Optional: alias defaults to "lamss" and the key password to the keystore password.
+                keyAlias = System.getenv("LAMSS_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "lamss"
+                keyPassword = System.getenv("LAMSS_KEY_PASSWORD")?.takeIf { it.isNotBlank() } ?: storePassword
             }
         }
     }

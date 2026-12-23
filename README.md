@@ -42,8 +42,8 @@ Later updates: when files change, GitHub Desktop shows them — write a short su
 On the phone: **Settings → App updates → Check for updates → Download & update**, then confirm on Android's screen.
 
 In-place updates need every version signed with the same permanent key. CI uses it when these four repository
-secrets exist (GitHub → Settings → Secrets and variables → Actions): `LAMSS_KEYSTORE_BASE64`, `LAMSS_KEYSTORE_PASSWORD`,
-`LAMSS_KEY_ALIAS`, `LAMSS_KEY_PASSWORD`. Without them a build uses a temporary key and can't update an installed copy.
+secrets exist (GitHub → Settings → Secrets and variables → Actions): `LAMSS_KEYSTORE_BASE64` and `LAMSS_KEYSTORE_PASSWORD`
+(optional: `LAMSS_KEY_ALIAS`, default `lamss`; `LAMSS_KEY_PASSWORD`, default the keystore password). Without them a build uses a temporary key and can't update an installed copy.
 
 ## Getting the APK onto the phone
 
