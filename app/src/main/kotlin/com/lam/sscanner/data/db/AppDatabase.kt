@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [ScanRecordEntity::class, LinkRecordEntity::class, BaselineEntity::class, ExpectedRuleEntity::class, TrustedSignerEntity::class,
         OfficialRefEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -39,7 +39,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v4 remembers which sensitive permissions each app asked for when the baseline was saved. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `baseline` ADD COLUMN `permissions` TEXT")
+            }
+        }
+
         fun create(ctx: Context): AppDatabase =
-            Room.databaseBuilder(ctx, AppDatabase::class.java, "lam-sscanner.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+            Room.databaseBuilder(ctx, AppDatabase::class.java, "lam-sscanner.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
     }
 }

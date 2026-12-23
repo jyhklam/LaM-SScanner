@@ -27,6 +27,9 @@ data class InstalledApp(
     val initiator: String? = null,
     /** The initiator is a preinstalled system app (Phone Clone, restore, the system installer). */
     val initiatorIsSystem: Boolean = false,
+    /** Linux user id, needed to ask Android about the app's special access. */
+    val uid: Int = -1,
+    val requestedPermissions: Set<String> = emptySet(),
 )
 
 fun InstalledApp.installSource(labelOf: (String) -> String?): InstallSource =
@@ -84,7 +87,8 @@ class PackageInventory(private val ctx: Context) {
     }.getOrNull()
 
     @Suppress("DEPRECATION")
-    private fun signingFlag(): Int = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+    private fun signingFlag(): Int = PackageManager.GET_PERMISSIONS or
+        if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
 
     private fun toApp(p: PackageInfo): InstalledApp {
         val ai: ApplicationInfo? = p.applicationInfo
@@ -106,6 +110,8 @@ class PackageInventory(private val ctx: Context) {
             splitSourceDirs = ai?.splitSourceDirs?.toList().orEmpty(),
             initiator = initiator,
             initiatorIsSystem = initiator != null && isSystemApp(initiator),
+            uid = ai?.uid ?: -1,
+            requestedPermissions = p.requestedPermissions?.toSet().orEmpty(),
         )
     }
 

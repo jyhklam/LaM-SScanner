@@ -63,6 +63,15 @@ Tick each item on the phone. Note anything odd with a screenshot.
 - [ ] Copy text from a PDF report (for example "Service") → nothing is missing.
 - [ ] Scan LaM-SScanner itself → no "Test build, not a release".
 
+## Phone checkup (v1.10)
+- [ ] Installed tab → **Phone checkup** opens and finishes in a few seconds.
+- [ ] Turn on Accessibility for any app you trust (for example a password manager) → it appears under "Can read your screen and tap for you".
+- [ ] "Can read your notifications" lists your smartwatch or similar app if you have one.
+- [ ] "Can draw over other apps": note whether the title says "Can" or "Asks to" (this tells me how much MagicOS reveals).
+- [ ] "Installed in the last 30 days" and "Installed from outside a store" match what you remember installing.
+- [ ] Save a baseline, update any app, then open the checkup again → nothing wrong is listed under "Changed since your saved baseline".
+- [ ] An old baseline, scan history and trusted signers are still there after the update.
+
 ## After updating from an older version
 - [ ] Scan history, the saved baseline and trusted signers are still there.
 

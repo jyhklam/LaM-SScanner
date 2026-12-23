@@ -44,6 +44,8 @@ data class BaselineEntity(
     val firstInstall: Long,
     val lastUpdate: Long,
     val savedAt: Long,
+    /** Sensitive permissions it asked for (Checkup.sensitive); null for baselines saved before v1.10. */
+    val permissions: String? = null,
 )
 
 @Entity(tableName = "expected_rules", primaryKeys = ["packageName", "ruleId"])

@@ -42,6 +42,8 @@ class AppContainer(private val ctx: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val db: AppDatabase by lazy { AppDatabase.create(ctx) }
     val inventory by lazy { PackageInventory(ctx) }
+    val specialAccess by lazy { com.lam.sscanner.platform.SpecialAccess(ctx) }
+    val selfPackage: String get() = ctx.packageName
 
     private val scanner: Scanner by lazy {
         EngineFactory.fromAssets({ path -> ctx.assets.open(path).bufferedReader().use { it.readText() } }, Dexlib2Reader(), ApkSigVerifier())
