@@ -32,6 +32,10 @@ class IdentityCheckTest {
         assertTrue(ev, ev.contains("Maybank2u") && ev.contains("com.fake.m2u") && ev.contains("Maybank"))
     }
 
+    @Test fun weakClaimIsNeverCritical() {
+        assertEquals(listOf("identity:unverified_brand"), ids("Maybank2u Loan Calculator Pro", "com.example.calc"))
+    }
+
     @Test fun unverifiedWhenBrandHasNoPackages() {
         assertEquals(listOf("identity:unverified_brand"), ids("CIMB OCTO", "com.cimb.octo"))
     }

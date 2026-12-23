@@ -55,4 +55,22 @@ class ArscStringsTest {
         val arsc = ArscBuilder().ref(id, 0x7f0b0002).ref(0x7f0b0002, id).build()
         assertTrue(ArscStrings.resolve(arsc, id) is ArscLookup.NotFound)
     }
+
+    @Test fun readsModernAapt2Layouts() {
+        for (layout in ArscBuilder.Layout.values()) {
+            val arsc = ArscBuilder(layout = layout).string(0x7f0b0003, "CIMB OCTO", "ms").string(0x7f0b0003, "CIMB OCTO EN", "en")
+                .string(0x7f0b0001, "Other").build()
+            assertEquals(layout.name, ArscLookup.Found("CIMB OCTO EN"), ArscStrings.resolve(arsc, 0x7f0b0003))
+            assertTrue(layout.name, ArscStrings.resolve(arsc, 0x7f0b0002) is ArscLookup.NotFound)
+        }
+    }
+
+    @Test fun hostileEntryCountIsMalformedNotSlow() {
+        for (layout in listOf(ArscBuilder.Layout.SPARSE, ArscBuilder.Layout.DENSE, ArscBuilder.Layout.OFFSET16)) {
+            val b = ArscBuilder(layout = layout).string(id, "Maybank2u"); b.forcedCount = Int.MAX_VALUE / 8
+            val t0 = System.nanoTime()
+            assertTrue(layout.name, ArscStrings.resolve(b.build(), id) is ArscLookup.NotFound)
+            assertTrue(layout.name, System.nanoTime() - t0 < 1_000_000_000L)
+        }
+    }
 }

@@ -24,6 +24,7 @@ class BrandCatalogTest {
         assertEquals("jnt", brand("J&T Express"))
         assertEquals("grab", brand("Grab"))
         assertEquals("boost", brand("Boost App"))
+        assertEquals("rhb", brand("RHB Mobile Banking"))
         assertEquals("pos", brand("Pos Laju"))
     }
 
@@ -47,6 +48,21 @@ class BrandCatalogTest {
             assertNull(l, brand(l))
         assertNull(brand(null, "com.pos.kasir"))
         assertNull(brand(null, "com.ramboost.cleaner"))
+    }
+
+    @Test fun everydayMalaysianAppsDontClaim() {
+        for (l in listOf("Kod Pos Malaysia", "Semak Kod Pos Malaysia", "Ujian KPP JPJ", "Kalkulator Cukai LHDN", "PCB Calculator LHDN",
+            "Kalkulator KWSP", "Semak Saman PDRM", "Speed Boost App", "RAM Boost App", "Boost", "MyTaxi Driver"))
+            assertNull(l, brand(l))
+    }
+
+    @Test fun longNamesAreWeakClaims() {
+        val weak = cat.claim("JPJ Theory Test Quiz", "com.example.quiz", null)!!
+        assertEquals("jpj", weak.brand.id)
+        assertTrue(!weak.strong)
+        assertTrue(cat.claim("Maybank2u", "com.example.app", null)!!.strong)
+        assertTrue(cat.claim("Touch 'n Go eWallet", "com.example.app", null)!!.strong)
+        assertTrue(cat.claim(null, "com.fake.maybank.update", null)!!.strong)
     }
 
     @Test fun shortKeywordsWholeWordOnly() {

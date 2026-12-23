@@ -9,12 +9,21 @@ import kotlinx.serialization.json.jsonPrimitive
 
 enum class InstallerKind { STORE, BROWSER, FILE_MANAGER, SYSTEM_INSTALLER, MESSAGING, OTHER_APP, UNKNOWN }
 
-/** Who put an installed app on the phone: the installer of record and (API 30+) the app that started the install. */
-data class InstallSource(val installer: String?, val initiator: String?, val initiatorLabel: String? = null) {
-    val kind: InstallerKind get() = InstallerKinds.classify(initiator ?: installer)
+/**
+ * Who put an installed app on the phone: the installer of record and (API 30+) the app that started the install.
+ * [initiatorIsSystem]: the initiator is a preinstalled system app (e.g. HONOR Phone Clone, a restore), never "another app".
+ */
+data class InstallSource(val installer: String?, val initiator: String?, val initiatorLabel: String? = null, val initiatorIsSystem: Boolean = false) {
+    val kind: InstallerKind get() = InstallerKinds.classify(initiator ?: installer).let {
+        if (it == InstallerKind.OTHER_APP && initiator != null && initiatorIsSystem) InstallerKind.SYSTEM_INSTALLER else it
+    }
 
-    /** Installed by Play Store or HONOR App Market: this install defines the genuine app. */
-    val fromReferenceStore: Boolean get() = installer != null && installer in InstallerKinds.referenceStores
+    /**
+     * Installed by Play Store or HONOR App Market: this install defines the genuine app. The initiator must be the
+     * store too (when Android reports one), because `adb install -i com.android.vending` or a dropper can fake the installer.
+     */
+    val fromReferenceStore: Boolean get() = installer != null && installer in InstallerKinds.referenceStores &&
+        (initiator == null || initiator in InstallerKinds.referenceStores)
 
     fun signals(): List<Signal> =
         if (kind == InstallerKind.OTHER_APP) listOf(Signal("install:by_other_app", Origin.MANIFEST, "installed by ${initiatorLabel ?: initiator ?: installer}"))

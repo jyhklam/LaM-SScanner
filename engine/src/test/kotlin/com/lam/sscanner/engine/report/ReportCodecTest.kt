@@ -17,7 +17,7 @@ class ReportCodecTest {
             signer = null, endpoints = null,
             notes = listOf("n1"), scannedAt = 99,
             appLabel = "Maybank2u",
-            installSource = com.lam.sscanner.engine.identity.InstallSource("com.android.vending", "com.whatsapp", "WhatsApp"),
+            installSource = com.lam.sscanner.engine.identity.InstallSource("com.android.vending", "com.whatsapp", "WhatsApp", initiatorIsSystem = true),
         )
         assertEquals(r, ReportCodec.decode(ReportCodec.encode(r)))
     }

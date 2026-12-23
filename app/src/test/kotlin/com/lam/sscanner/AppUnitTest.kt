@@ -53,6 +53,9 @@ class AppUnitTest {
         assertEquals(99L, r.firstSeen)
         assertEquals(null, app("com.random.store").observedRef("maybank", 99))
         assertEquals(null, app("com.android.vending").copy(signerSha256 = emptyList()).observedRef("maybank", 99))
+        // installer faked as Play by adb or a dropper: never learned as genuine
+        assertEquals(null, app("com.android.vending", "com.android.shell").observedRef("maybank", 99))
+        assertEquals("maybank", app("com.android.vending", "com.android.vending").observedRef("maybank", 99)!!.brandId)
     }
 
     @Test fun installSourceFromInstalledApp() {
@@ -62,6 +65,8 @@ class AppUnitTest {
         val w = app("com.google.android.packageinstaller", "com.random.cleaner").installSource { if (it == "com.random.cleaner") "Super Cleaner" else null }
         assertEquals("Super Cleaner", w.initiatorLabel)
         assertEquals(com.lam.sscanner.engine.identity.InstallerKind.OTHER_APP, w.kind)
+        val clone = app("com.hihonor.packageinstaller", "com.hihonor.phoneclone").copy(initiatorIsSystem = true).installSource { "Phone Clone" }
+        assertEquals(com.lam.sscanner.engine.identity.InstallerKind.SYSTEM_INSTALLER, clone.kind)
     }
 
     private fun row(pkg: String, firstInstall: Long) = com.lam.sscanner.data.db.BaselineEntity(pkg, pkg, 1, null, "aa", null, firstInstall, firstInstall, 100)

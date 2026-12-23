@@ -1,5 +1,5 @@
 {
-  "_doc": "App-name brand keywords (stricter than the link list). Keywords are folded with confusables. Under 5 characters = whole word only; 5+ = whole word or word start; 'a b' = consecutive words; '=x' = the whole name is exactly x. appPackages: only packages the owner verified from a genuine store install. packageFamilies: brands matched by package only (prefix + '.').",
+  "_doc": "App-name brand keywords (stricter than the link list). Keywords are folded with confusables. App names must start with a keyword. Under 6 characters = whole word only; 6+ = whole word or word start; 'a b' = consecutive words; '=x' = the whole name is exactly x. appPackages: only packages the owner verified from a genuine store install. packageFamilies: brands matched by package only (prefix + '.').",
   "brands": [
     {"id": "maybank", "appKeywords": ["maybank", "maybank2u", "m2u"], "appPackages": ["com.maybank2u.life"]},
     {"id": "cimb", "appKeywords": ["cimb", "cimbclicks"]},
@@ -11,7 +11,7 @@
     {"id": "bsn", "appKeywords": ["bsn", "mybsn"]},
     {"id": "tng", "appKeywords": ["touchngo", "touch n go", "tngdigital", "tng digital", "tng", "tngo"]},
     {"id": "grab", "appKeywords": ["=grab", "grabpay", "grabtaxi", "grab driver", "grabfood"]},
-    {"id": "boost", "appKeywords": ["myboost", "boost app", "boost ewallet", "boost biz", "=boost"]},
+    {"id": "boost", "appKeywords": ["myboost", "boost app", "boost ewallet", "boost biz"]},
     {"id": "shopee", "appKeywords": ["shopee", "shopeepay"]},
     {"id": "pos", "appKeywords": ["poslaju", "pos laju", "posmalaysia", "pos malaysia"]},
     {"id": "jnt", "appKeywords": ["jtexpress", "j t express", "jnt"]},

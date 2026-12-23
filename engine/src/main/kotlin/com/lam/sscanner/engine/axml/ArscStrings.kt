@@ -62,6 +62,9 @@ object ArscStrings {
             val count = u32(off + 12)
             val entriesStart = u32(off + 16)
             if (count < 0 || entriesStart < 0 || entriesStart > end - off) throw Malformed()
+            // the offset table must sit between the header and the entries; this also bounds every loop below
+            val tableBytes = if (flags and 0x02 != 0 && flags and 0x01 == 0) 2L * count else 4L * count
+            if (hs + tableBytes > entriesStart) throw Malformed()
             val cfg = off + 20
             val cfgSize = u32(cfg)
             if (cfgSize < 4 || cfgSize > hs - 20) throw Malformed()

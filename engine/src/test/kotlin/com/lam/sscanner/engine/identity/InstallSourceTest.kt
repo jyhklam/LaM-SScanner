@@ -26,6 +26,16 @@ class InstallSourceTest {
         assertTrue(InstallSource("com.hihonor.appmarket", "com.hihonor.appmarket", null).fromReferenceStore)
         assertTrue(!InstallSource("com.huawei.appmarket", null, null).fromReferenceStore)
         assertTrue(!InstallSource(null, "com.android.vending", null).fromReferenceStore)
+        // adb install -i com.android.vending, or a dropper with INSTALL_PACKAGES, claiming Play as installer
+        assertTrue(!InstallSource("com.android.vending", "com.android.shell", null).fromReferenceStore)
+        assertTrue(!InstallSource("com.android.vending", "com.evil.dropper", null).fromReferenceStore)
+        assertTrue(InstallSource("com.android.vending", "com.android.vending", null).fromReferenceStore)
+    }
+
+    @Test fun systemInitiatorsAreNotOtherApps() {
+        val clone = InstallSource("com.hihonor.packageinstaller", "com.hihonor.phoneclone", "Phone Clone", initiatorIsSystem = true)
+        assertEquals(InstallerKind.SYSTEM_INSTALLER, clone.kind)
+        assertEquals(emptyList<Any>(), clone.signals())
     }
 
     @Test fun otherAppSignalNamesIt() {

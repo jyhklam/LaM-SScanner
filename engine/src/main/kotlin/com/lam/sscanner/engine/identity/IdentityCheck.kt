@@ -19,6 +19,7 @@ object IdentityCheck {
         val says = describe(c)
         if (!official) {
             return if (known.isEmpty()) listOf(sig("identity:unverified_brand", "$says. LaM-SScanner can't confirm it's the official ${b.name} app"))
+            else if (!c.strong) listOf(sig("identity:unverified_brand", "$says. It isn't an official ${b.name} package, but the name may only mention ${b.name}"))
             else listOf(sig("identity:fake_brand", "$says, but $packageName isn't an official ${b.name} package"))
         }
         val ref = runCatching { lookup?.officialSigners(packageName) }.getOrNull()

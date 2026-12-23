@@ -3,7 +3,12 @@ package com.lam.sscanner.engine.testkit
 import java.io.ByteArrayOutputStream
 
 /** Builds a minimal resources.arsc (one package 0x7f) holding string or reference values, per language. */
-class ArscBuilder(private val utf16: Boolean = false) {
+class ArscBuilder(private val utf16: Boolean = false, private val layout: Layout = Layout.DENSE) {
+    /** How aapt2 lays out entries: u32 offsets, sparse (index, offset/4) pairs, u16 offsets/4, and/or compact entries. */
+    enum class Layout { DENSE, SPARSE, OFFSET16, COMPACT }
+    /** Overrides the type chunk's entryCount (hostile input). */
+    var forcedCount: Int? = null
+
     private class E(val resId: Int, val value: String?, val ref: Int?, val lang: String?)
     private val entries = mutableListOf<E>()
 
@@ -25,21 +30,32 @@ class ArscBuilder(private val utf16: Boolean = false) {
             for (lang in inType.map { it.lang }.distinct()) {
                 val es = inType.filter { it.lang == lang }
                 val hs = 20 + 64
-                val entriesStart = hs + 4 * count
                 val data = Le()
                 val offsets = IntArray(count) { -1 }
                 for (e in es) {
                     offsets[e.resId and 0xffff] = data.size()
-                    data.u16(8); data.u16(0); data.u32(keys.indexOf(Integer.toHexString(e.resId)))
-                    data.u16(8); data.u8(0)
-                    if (e.value != null) { data.u8(0x03); data.u32(strings.indexOf(e.value)) } else { data.u8(0x01); data.u32(e.ref!!) }
+                    val type = if (e.value != null) 0x03 else 0x01
+                    val v = if (e.value != null) strings.indexOf(e.value) else e.ref!!
+                    if (layout == Layout.COMPACT) { data.u16(keys.indexOf(Integer.toHexString(e.resId))); data.u16(0x0008 or (type shl 8)); data.u32(v) }
+                    else {
+                        data.u16(8); data.u16(0); data.u32(keys.indexOf(Integer.toHexString(e.resId)))
+                        data.u16(8); data.u8(0); data.u8(type); data.u32(v)
+                    }
                 }
+                val present = offsets.indices.filter { offsets[it] >= 0 }
+                val (flags, n, table) = when (layout) {
+                    Layout.SPARSE -> Triple(0x01, present.size, present.flatMap { listOf(it, offsets[it] / 4) })
+                    Layout.OFFSET16 -> Triple(0x02, count, offsets.map { if (it < 0) 0xffff else it / 4 })
+                    else -> Triple(0, count, offsets.toList())
+                }
+                val tableBytes = if (layout == Layout.SPARSE || layout == Layout.OFFSET16) 2 * table.size else 4 * table.size
+                val start = hs + tableBytes
                 body.chunk(0x0201, hs) {
-                    u8(t); u8(0); u16(0); u32(count); u32(entriesStart)
+                    u8(t); u8(flags); u16(0); u32(forcedCount ?: n); u32(start)
                     val cfg = ByteArray(64); cfg[0] = 64
                     if (lang != null) { cfg[8] = lang[0].code.toByte(); cfg[9] = lang[1].code.toByte() }
                     write(cfg)
-                    offsets.forEach { u32(it) }
+                    if (layout == Layout.SPARSE || layout == Layout.OFFSET16) table.forEach { u16(it) } else table.forEach { u32(it) }
                     write(data.toByteArray())
                 }
             }
