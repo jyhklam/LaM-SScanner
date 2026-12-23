@@ -43,4 +43,6 @@ Spec v1.3: `sscanner_on_device_android_security_scanner_specification_v1_3.md` a
 
 ## Working with the owner
 - She is not a developer. Explain in plain language, step by step, and keep replies short.
-- She works on the GitHub website (not GitHub Desktop). Prefer opening PRs she can merge with one click.
+- She works on the GitHub website (not GitHub Desktop). Open a PR from a `claude/*` branch for each change she asks for.
+  `.github/workflows/auto-merge.yml` merges it by itself once build-apk passes, then starts the release build on main.
+  A failing check means no merge: fix it on the same branch. PRs from other branches still need her manual merge.
