@@ -45,7 +45,11 @@ object ReportDocument {
         heading("Findings")
         if (r.score.findings.isEmpty()) add(LineStyle.BODY, "No rule found anything to flag.")
         for (f in r.score.findings) {
-            out += DocLine(LineStyle.BADGE, f.badge + if (f.suppressedBy != null) "  (not counted: ${notCounted(f.suppressedBy)})" else "", f.severity)
+            out += when (f.suppressedBy) {
+                null -> DocLine(LineStyle.BADGE, f.badge, f.severity)
+                "EXPECTED" -> DocLine(LineStyle.BADGE, "Expected · 0  (you marked it as expected for this app)")
+                else -> DocLine(LineStyle.BADGE, "Covered · 0  (counted as part of a bigger finding above)")
+            }
             add(LineStyle.BODY, f.title)
             add(LineStyle.SMALL, f.why)
             if (f.next.isNotBlank()) add(LineStyle.SMALL, "What to do: ${f.next}")
@@ -71,8 +75,14 @@ object ReportDocument {
         add(LineStyle.SMALL, "")
         add(LineStyle.SMALL, "Scanned ${format("yyyy-MM-dd HH:mm", r.scannedAt, zone)}, LaM-SScanner $appVersion, rules $rulesVersion. Scanned offline on this phone.")
         add(LineStyle.SMALL, "This report describes the evidence found offline. It is not a guarantee that a file or app can be trusted.")
-        return out
+        return out.map { it.copy(text = showDirectionMarks(it.text)) }
     }
+
+    private val DIRECTION_MARKS = Regex("[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]")
+
+    /** Hidden text-direction characters can disguise a name ("photo⟨RLO⟩gpj.apk" looks like "photokpa.jpg"), so show them. */
+    fun showDirectionMarks(s: String): String =
+        DIRECTION_MARKS.replace(s) { m -> "⟨U+" + Integer.toHexString(m.value[0].code).uppercase().padStart(4, '0') + "⟩" }
 
     /** Greedy word wrap; words wider than [maxWidth] are split. Keeps blank lines. */
     fun wrap(text: String, maxWidth: Float, measure: (String) -> Float): List<String> {
@@ -136,6 +146,4 @@ object ReportDocument {
         b >= 1024 -> String.format(Locale.US, "%.0f KB", b / 1024.0)
         else -> "$b bytes"
     }
-
-    private fun notCounted(by: String) = if (by == "EXPECTED") "you marked it as expected" else "covered by $by"
 }

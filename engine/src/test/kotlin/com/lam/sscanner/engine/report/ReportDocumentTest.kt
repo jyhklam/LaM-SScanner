@@ -33,7 +33,7 @@ class ReportDocumentTest {
         val text = ReportDocument.lines(r, "v1.06", "1.2").joinToString("\n") { it.text }
         r.score.findings.forEach { assertTrue(it.title, text.contains(it.title)) }
         r.score.info.forEach { assertTrue(it.title, text.contains(it.title)) }
-        assertTrue(text.contains("not counted"))
+        assertTrue(text.contains("Covered · 0"))
         assertTrue(text.contains("Critical · +90"))
         assertTrue(text.contains("ab".repeat(32)))
         assertTrue(text.contains("cd".repeat(32)))
@@ -79,5 +79,21 @@ class ReportDocumentTest {
             assertTrue(f, f.length <= 80)
             assertTrue(f, !f.contains(".."))
         }
+    }
+
+    @Test fun notCountedFindingsShowZeroInGrey() {
+        val lines = ReportDocument.lines(report(), "v1", "1.2")
+        val badge = lines.first { it.style == LineStyle.BADGE && it.text.startsWith("Covered") }
+        assertEquals("Covered · 0  (counted as part of a bigger finding above)", badge.text)
+        assertEquals(null, badge.severity)
+        assertTrue(lines.none { it.text.contains("CRIT_FAKE_SIGNED_COPY") })
+    }
+
+    @Test fun directionMarksAreShownNotApplied() {
+        val r = report(name = "photo\u202Egpj.apk", label = "Bank\u2066x\u200F")
+        val text = ReportDocument.lines(r, "v1", "1.2").joinToString("\n") { it.text }
+        assertTrue(Regex("[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]").find(text) == null)
+        assertTrue(text, text.contains("photo⟨U+202E⟩gpj.apk"))
+        assertTrue(text, text.contains("Bank⟨U+2066⟩x⟨U+200F⟩"))
     }
 }
