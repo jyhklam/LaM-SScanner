@@ -6,6 +6,6 @@ import org.junit.Test
 class EngineInfoTest {
     @Test fun rulesSchemaIs13() {
         assertEquals("sscanner.rules/1.3", EngineInfo.RULES_SCHEMA)
-        assertEquals("1.3", EngineInfo.WEIGHTS_VERSION)
+        assertEquals("1.4", EngineInfo.WEIGHTS_VERSION)
     }
 }

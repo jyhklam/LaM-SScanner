@@ -72,6 +72,7 @@ fun SettingsScreen(container: AppContainer) {
             val appVersion = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
             Text("Version $appVersion", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Text("Rules schema ${EngineInfo.RULES_SCHEMA.substringAfter('/')} - weights v${EngineInfo.WEIGHTS_VERSION} - Milestone 1", fontSize = 12.sp)
+            Text("Known-malware list: ${container.knownMalwareInfo}", fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
             Text("Permissions LaM-SScanner holds:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Text("- See installed apps (QUERY_ALL_PACKAGES): to list and scan the apps on this phone.", fontSize = 12.sp)

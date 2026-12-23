@@ -72,6 +72,13 @@ Tick each item on the phone. Note anything odd with a screenshot.
 - [ ] Save a baseline, update any app, then open the checkup again → nothing wrong is listed under "Changed since your saved baseline".
 - [ ] An old baseline, scan history and trusted signers are still there after the update.
 
+## Deeper scanning (v1.11, rules 1.4)
+- [ ] Settings → About shows "Known-malware list: MalwareBazaar APK SHA-256 · <date> · <number> fingerprints".
+- [ ] Re-scan your usual apps: no new High risk from "Contains a fake bank or official website", "Wrapped by a protection tool"
+      or "Signing key made recently".
+- [ ] A Flutter, React Native or Unity game shows "Built with a cross-platform toolkit" under "For your information".
+- [ ] Scanning is still offline (no data is used while scanning).
+
 ## After updating from an older version
 - [ ] Scan history, the saved baseline and trusted signers are still there.
 

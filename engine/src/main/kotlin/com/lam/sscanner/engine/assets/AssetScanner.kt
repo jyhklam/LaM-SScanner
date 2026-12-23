@@ -16,6 +16,9 @@ object AssetScanner {
 
     private val MODEL_EXT = setOf("onnx", "ort", "gguf", "pt", "ptl", "mnn", "ncnn", "param")
 
+    /** A ZIP whose first bytes name an Android manifest or code: another app carried inside this one. */
+    fun looksLikeApk(head: ByteArray): Boolean = startsWith(head, 0x50, 0x4b, 0x03, 0x04) && containsAscii(head, "AndroidManifest.xml", "classes.dex")
+
     fun inspect(name: String, head: ByteArray): List<Signal> {
         val n = Normalizer.normalize(name, Normalizer.Form.NFKC).lowercase()
         if (!n.startsWith("assets/") && !n.startsWith("res/raw/")) return emptyList()

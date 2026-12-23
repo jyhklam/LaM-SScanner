@@ -17,7 +17,7 @@ class FakeDexReader(private val byMarker: Map<String, List<DexClass>> = emptyMap
     }
 }
 
-class FakeVerifier(private val sha: String = "aa".repeat(32), private val v1: Boolean = false) : SignatureVerifier {
+class FakeVerifier(private val sha: String = "aa".repeat(32), private val v1: Boolean = false, private val notBefore: Long = 0) : SignatureVerifier {
     override fun verify(src: RandomAccessSource, minSdk: Int) =
-        SignerSummary(true, v1, !v1, false, false, listOf(CertInfo(sha, "CN=Dev", "CN=Dev", 0, 1)), emptyList(), false, emptyList())
+        SignerSummary(true, v1, !v1, false, false, listOf(CertInfo(sha, "CN=Dev", "CN=Dev", notBefore, notBefore + 1)), emptyList(), false, emptyList())
 }

@@ -1,6 +1,6 @@
 {
  "schema": "sscanner.rules/1.3",
- "weightsVersion": "1.3",
+ "weightsVersion": "1.4",
  "tiers": [
   {
    "id": "LOW",
@@ -709,7 +709,60 @@
    "title": "Uses the internet",
    "why": "It can connect to the internet.",
    "next": "Normal for most apps."
-  }
+  },
+ {
+  "id": "CRIT_KNOWN_MALWARE",
+  "points": 100,
+  "severity": "CRITICAL",
+  "kind": "single",
+  "when": "hash:known_malware",
+  "title": "Known malware",
+  "why": "Its fingerprint exactly matches a malware sample collected by security researchers (MalwareBazaar).",
+  "next": "Don't install it. If it is already installed, uninstall it and change the passwords you used on this phone."
+ },
+ {
+  "id": "HIGH_NESTED_DANGER",
+  "points": 60,
+  "severity": "HIGH",
+  "kind": "single",
+  "when": "nested:high",
+  "title": "The app hidden inside is dangerous",
+  "why": "It carries another app inside it, and that app scores High risk on its own.",
+  "next": "Don't install it; it can install the hidden app after you open it."
+ },
+ {
+  "id": "HIGH_FAKE_SITE",
+  "points": 55,
+  "severity": "HIGH",
+  "kind": "single",
+  "when": "endpoint:fake_brand_site",
+  "title": "Contains a fake bank or official website",
+  "why": "It contains a web address that uses the name of a bank, e-wallet, courier or government office, but isn't that organisation's website.",
+  "next": "Don't install it, and never type your banking details into it."
+ },
+ {
+  "id": "MED_PACKER",
+  "points": 20,
+  "severity": "MEDIUM",
+  "kind": "single",
+  "when": "packer:wrapped",
+  "title": "Wrapped by a protection tool",
+  "why": "Its real code is packed inside a protection wrapper, so it can't be checked offline. Some genuine apps use these; malware often does, to hide.",
+  "next": "Be careful, especially if the app came from outside an app store.",
+  "suppresses": [
+   "MED_OBFUSCATION"
+  ]
+ },
+ {
+  "id": "LOW_NEW_KEY",
+  "points": 10,
+  "severity": "LOW",
+  "kind": "single",
+  "when": "sign:new_key",
+  "title": "Signing key made recently",
+  "why": "Its signing key was created only days ago. Scam apps are often made in a hurry; a genuine new app also starts with a new key.",
+  "next": "Check where the app came from."
+ }
  ],
  "info": [
   {
@@ -765,6 +818,12 @@
   "when": "install:by_other_app",
   "title": "Installed by another app",
   "why": "Not by you through a store, browser or file manager. If you don't recognise it, uninstall it."
+ },
+ {
+  "id": "INFO_FRAMEWORK",
+  "when": "framework:*",
+  "title": "Built with a cross-platform toolkit",
+  "why": "Part of its code is in Flutter, React Native, Unity or .NET files. LaM-SScanner reads the web addresses in them, but can't check everything that code does."
  }
  ]
 }
