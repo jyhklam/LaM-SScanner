@@ -14,6 +14,7 @@ import com.lam.sscanner.engine.identity.BrandCatalog
 import com.lam.sscanner.engine.link.LinkInspector
 import com.lam.sscanner.platform.AppUpdater
 import com.lam.sscanner.platform.PackageInventory
+import com.lam.sscanner.platform.PdfReports
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,9 +48,10 @@ class AppContainer(private val ctx: Context) {
     }
     private val linkInspector: LinkInspector by lazy { LinkInspector.fromResources() }
 
-    val scans by lazy { ScanRepository(ctx, db, { scanner }, inventory) }
+    val scans by lazy { ScanRepository(ctx, db, { scanner }, inventory, pdf) }
     val links by lazy { LinkRepository(db) { linkInspector } }
     val brands by lazy { BrandCatalog.fromResources() }
+    val pdf by lazy { PdfReports(ctx) }
     val installed by lazy { InventoryRepository(db, inventory, { scanner }, scans, { brands }) }
 
     /** Something shared to the app that the UI should open next. */
