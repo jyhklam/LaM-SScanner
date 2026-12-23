@@ -38,8 +38,10 @@ android {
         debug {
             if (lamKeystore != null) signingConfig = signingConfigs.getByName("lam")
         }
+        // Published builds are release builds (not debuggable). Without the permanent key they fall back to the
+        // temporary debug key, like before, so CI still produces an installable APK.
         release {
-            if (lamKeystore != null) signingConfig = signingConfigs.getByName("lam")
+            signingConfig = signingConfigs.getByName(if (lamKeystore != null) "lam" else "debug")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -50,6 +52,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    // Lint runs in development; it must not block a release build on a warning.
+    lint { checkReleaseBuilds = false }
     packaging {
         resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/versions/9/previous-compilation-data.bin")
     }

@@ -74,13 +74,15 @@ jobs:
             echo "::warning::No LAMSS_* signing secrets: this build uses a temporary key, so it can't update an installed copy in place."
             echo "SIGNED=temporary" >> "$GITHUB_ENV"
           fi
-          ./gradlew --no-daemon :app:assembleDebug -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }}
+          ./gradlew --no-daemon :app:assembleRelease -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }}
           rm -f "$RUNNER_TEMP/lamss-release.jks"
       - name: Permission guard (only the allowed permissions)
-        run: bash scripts/check-apk-permissions.sh app/build/outputs/apk/debug/app-debug.apk
+        run: bash scripts/check-apk-permissions.sh app/build/outputs/apk/release/app-release.apk
+      - name: Release guard (never publish a debuggable test build)
+        run: bash scripts/check-apk-not-debuggable.sh app/build/outputs/apk/release/app-release.apk
       - name: Rename APK and write its fingerprint (SHA256SUMS.txt, used by the in-app updater)
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
+          cp app/build/outputs/apk/release/app-release.apk LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
           sha256sum LaM-SScanner-v${{ steps.ver.outputs.name }}.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4

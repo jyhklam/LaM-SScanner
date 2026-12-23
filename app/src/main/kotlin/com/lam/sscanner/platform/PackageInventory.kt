@@ -37,6 +37,10 @@ fun InstalledApp.observedRef(brandId: String?, now: Long): OfficialRef? =
     if (!InstallSource(installer, initiator).fromReferenceStore || signerSha256.isEmpty()) null
     else OfficialRef(packageName, brandId, signerSha256.toSet(), lineage, label, versionCode, now, now)
 
+/** User-installed apps signed with [sha256]. System apps share platform keys, so they are left out. */
+fun appsSignedBy(apps: List<InstalledApp>, sha256: String): Set<String> =
+    apps.filter { !it.isSystem && sha256 in it.signerSha256 }.map { it.packageName }.toSet()
+
 object InstallerLabels {
     private val KNOWN = mapOf(
         "com.android.vending" to "Play Store",

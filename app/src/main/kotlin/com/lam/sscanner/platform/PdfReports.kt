@@ -25,6 +25,7 @@ class PdfReports(private val ctx: Context) {
         private const val PAGE_H = 842
         private const val MARGIN = 40f
         private const val FOOTER = 24f
+        private const val NO_LIGATURES = "'liga' 0, 'clig' 0, 'dlig' 0, 'hlig' 0, 'calt' 0"
     }
 
     val canSave: Boolean get() = Build.VERSION.SDK_INT >= 29
@@ -68,7 +69,7 @@ class PdfReports(private val ctx: Context) {
         val pages = ReportDocument.paginate(heights, PAGE_H - 2 * MARGIN - FOOTER)
         val doc = PdfDocument()
         try {
-            val footer = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 8f; color = 0xFF757575.toInt() }
+            val footer = Paint(Paint.ANTI_ALIAS_FLAG).apply { separateLetters(); textSize = 8f; color = 0xFF757575.toInt() }
             pages.forEachIndexed { i, range ->
                 val page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, i + 1).create())
                 val c = page.canvas
@@ -87,7 +88,14 @@ class PdfReports(private val ctx: Context) {
         }
     }
 
+    /**
+     * The phone's font joins letter pairs ("fi", "rt", "rv", "ry") into single shapes. They print fine, but copied or
+     * searched PDF text then loses those letters ("Seice" for "Service"), so joined letters are switched off.
+     */
+    private fun Paint.separateLetters() { fontFeatureSettings = NO_LIGATURES }
+
     private fun paint(l: DocLine) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        separateLetters()
         color = 0xFF1A1A1A.toInt()
         when (l.style) {
             LineStyle.TITLE -> { textSize = 18f; typeface = Typeface.DEFAULT_BOLD }

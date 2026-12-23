@@ -13,7 +13,9 @@ import com.lam.sscanner.engine.Scanner
 import com.lam.sscanner.engine.report.ReportCodec
 import com.lam.sscanner.engine.report.ScanReport
 import com.lam.sscanner.engine.sign.TrustedSigners
+import com.lam.sscanner.platform.InstalledApp
 import com.lam.sscanner.platform.PackageInventory
+import com.lam.sscanner.platform.appsSignedBy
 import com.lam.sscanner.platform.PdfReports
 import com.lam.sscanner.platform.SafSource
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +40,15 @@ class ScanRepository(
         override fun officialPackages(brandId: String): Set<String> = db.officialRefs().packagesForBrand(brandId).toSet()
         override fun officialSigners(packageName: String): TrustedSigners? =
             db.officialRefs().get(packageName)?.toRef()?.takeIf { it.signers.isNotEmpty() }?.trusted
+        override fun appsSignedBy(sha256: String): Set<String> = appsSignedBy(installedApps(), sha256)
+    }
+
+    // Reading every installed package takes a moment, so one list serves a run of scans for two minutes.
+    @Volatile private var appsCache: Pair<Long, List<InstalledApp>>? = null
+    private fun installedApps(): List<InstalledApp> {
+        val now = System.currentTimeMillis()
+        appsCache?.let { (at, list) -> if (now - at < 120_000) return list }
+        return runCatching { inventory.list() }.getOrDefault(emptyList()).also { appsCache = now to it }
     }
 
     suspend fun scanUri(uri: Uri, source: String, progress: (String) -> Unit): Long = withContext(Dispatchers.IO) {
