@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import com.lam.sscanner.platform.InstallerLabels
 import com.lam.sscanner.AppContainer
 import com.lam.sscanner.data.db.ScanRecordEntity
 import com.lam.sscanner.engine.endpoints.EndpointExtractor
@@ -93,6 +94,8 @@ fun ReportScreen(container: AppContainer, nav: NavHostController, id: Long) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(listOf(r.target.source, r.target.displayName).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         if (r.packageName != null) Text("${r.packageName}" + (r.versionName?.let { " · v$it" } ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        if (r.appLabel != null && r.appLabel != r.target.displayName) Text("Calls itself: ${r.appLabel}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        r.installSource?.let { src -> Text("Installed by: ${installedBy(src)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
         VerdictCard(r)
 
         val visible = r.score.findings
@@ -274,8 +277,12 @@ private fun checkName(id: String) = mapOf(
     "hash" to "File fingerprint", "zip.headers" to "Archive structure", "manifest" to "App manifest", "resources.xml" to "App resources",
     "dex" to "App code", "native" to "Native libraries", "assets" to "Hidden files", "signature" to "Signature", "splits" to "Split APKs",
     "endpoints" to "Internet addresses", "filename" to "File name", "content.type" to "File type", "archive.peek" to "Archive contents",
-    "pdf.active" to "PDF actions", "attachment" to "Attachment checks",
+    "pdf.active" to "PDF actions", "attachment" to "Attachment checks", "identity.label" to "App name", "identity" to "Genuine-app check",
 ).getOrDefault(id, id)
+
+/** "Chrome", "Play Store", or "Package installer (sideloaded)" when nothing better is known. */
+internal fun installedBy(src: com.lam.sscanner.engine.identity.InstallSource): String =
+    src.initiatorLabel ?: InstallerLabels.label(src.initiator ?: src.installer)
 
 private fun whatToDo(r: ScanReport): String {
     val top = r.score.findings.firstOrNull { it.awarded > 0 }

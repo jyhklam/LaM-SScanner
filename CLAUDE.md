@@ -6,7 +6,9 @@ Spec v1.3: `sscanner_on_device_android_security_scanner_specification_v1_3.md` a
 (blueprint) and `docs/superpowers/plans/` (Milestone 1 plan). Agreed screen mockups: `docs/mockups/`.
 
 ## Status (Dec 2026)
-- Milestone 1 is built. Engine: 174 JUnit tests pass in CI. App compiles in CI.
+- Milestone 1 is built. Engine JUnit tests pass in CI. App compiles in CI.
+- Genuine-app check (spec/plan `2026-12-23-genuine-app-pdf`): brand list `engine/src/main/resources/identity/`,
+  learned genuine keys in Room table `official_refs` (DB v2, explicit migrations: never destructive).
 - In-app updates (Settings → App updates) work on the phone since v1.04: GitHub Releases, SHA-256 check,
   permanent signing key. The repository is Public so the app can read its Releases.
 - Next: owner tests on the phone with `docs/device-test-checklist.md`, then Milestone 2 (folder watcher, quarantine,

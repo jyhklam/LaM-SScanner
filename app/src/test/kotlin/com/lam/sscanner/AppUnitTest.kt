@@ -63,4 +63,17 @@ class AppUnitTest {
         assertEquals("Super Cleaner", w.initiatorLabel)
         assertEquals(com.lam.sscanner.engine.identity.InstallerKind.OTHER_APP, w.kind)
     }
+
+    private fun row(pkg: String, firstInstall: Long) = com.lam.sscanner.data.db.BaselineEntity(pkg, pkg, 1, null, "aa", null, firstInstall, firstInstall, 100)
+
+    @Test fun newSinceBaselineFindsAddedAndReinstalled() {
+        val apps = listOf(app("x").copy(packageName = "kept", firstInstall = 5), app("x").copy(packageName = "added", firstInstall = 50),
+            app("x").copy(packageName = "reinstalled", firstInstall = 60))
+        val base = listOf(row("kept", 5), row("reinstalled", 6), row("removed", 1))
+        assertEquals(setOf("added", "reinstalled"), com.lam.sscanner.data.repo.newSinceBaseline(apps, base))
+    }
+
+    @Test fun emptyBaselineMeansNothingNew() {
+        assertEquals(emptySet<String>(), com.lam.sscanner.data.repo.newSinceBaseline(listOf(app("x")), emptyList()))
+    }
 }
