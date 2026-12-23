@@ -98,6 +98,11 @@ class InstallResultReceiver : BroadcastReceiver() {
                 confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { context.startActivity(it) }
             }
             PackageInstaller.STATUS_SUCCESS -> app.container.installEvents.tryEmit("Installed.")
+            PackageInstaller.STATUS_FAILURE_ABORTED -> app.container.installEvents.tryEmit("Not installed: the install was cancelled.")
+            PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> app.container.installEvents.tryEmit(
+                "Not installed: it was signed with a different key than the copy on this phone, or it is an older version. " +
+                    "To switch, uninstall the old copy first (its scan history will be deleted)."
+            )
             else -> app.container.installEvents.tryEmit(
                 "Not installed: " + (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Android reported status $status")
             )

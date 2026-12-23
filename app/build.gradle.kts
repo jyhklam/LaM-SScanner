@@ -5,6 +5,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// One permanent signing key so installed copies can update in place. It comes only from environment
+// variables set by CI from GitHub secrets (or by the developer locally). No key is ever committed.
+val lamKeystore: String? = System.getenv("LAMSS_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.lam.sscanner"
     compileSdk = 35
@@ -18,8 +22,23 @@ android {
         versionName = (findProperty("appVersionName") as String?) ?: "1.00-dev"
     }
 
+    signingConfigs {
+        if (lamKeystore != null) {
+            create("lam") {
+                storeFile = file(lamKeystore)
+                storePassword = System.getenv("LAMSS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("LAMSS_KEY_ALIAS")
+                keyPassword = System.getenv("LAMSS_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (lamKeystore != null) signingConfig = signingConfigs.getByName("lam")
+        }
         release {
+            if (lamKeystore != null) signingConfig = signingConfigs.getByName("lam")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

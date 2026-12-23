@@ -11,6 +11,7 @@ import com.lam.sscanner.engine.Scanner
 import com.lam.sscanner.engine.adapters.ApkSigVerifier
 import com.lam.sscanner.engine.adapters.Dexlib2Reader
 import com.lam.sscanner.engine.link.LinkInspector
+import com.lam.sscanner.platform.AppUpdater
 import com.lam.sscanner.platform.PackageInventory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +57,9 @@ class AppContainer(private val ctx: Context) {
     val linkSession = MutableStateFlow<List<String>>(emptyList())
 
     val installEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /** LaM-SScanner's own updates from GitHub Releases (only when the user asks). */
+    val updater by lazy { AppUpdater(ctx, appScope) }
 
     private val _scanState = MutableStateFlow<ScanState>(ScanState.Idle)
     val scanState: StateFlow<ScanState> = _scanState
