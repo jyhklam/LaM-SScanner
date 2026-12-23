@@ -15,6 +15,7 @@ interface ScanDao {
     @Query("SELECT packageName, tier, headline, score, MAX(createdAt) AS createdAt FROM scans WHERE packageName IS NOT NULL GROUP BY packageName")
     fun latestPerPackage(): Flow<List<PackageResult>>
     @Query("DELETE FROM scans WHERE id = :id") suspend fun delete(id: Long)
+    @Query("UPDATE scans SET pdfUri = :uri WHERE id = :id") suspend fun setPdfUri(id: Long, uri: String)
 }
 
 data class PackageResult(val packageName: String, val tier: String, val headline: String, val score: Int, val createdAt: Long)

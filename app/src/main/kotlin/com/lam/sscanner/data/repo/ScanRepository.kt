@@ -14,6 +14,7 @@ import com.lam.sscanner.engine.report.ReportCodec
 import com.lam.sscanner.engine.report.ScanReport
 import com.lam.sscanner.engine.sign.TrustedSigners
 import com.lam.sscanner.platform.PackageInventory
+import com.lam.sscanner.platform.PdfReports
 import com.lam.sscanner.platform.SafSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +25,7 @@ class ScanRepository(
     private val db: AppDatabase,
     private val scanner: () -> Scanner,
     private val inventory: PackageInventory,
+    private val pdf: PdfReports,
 ) {
     /** Trust comes from the installed app with the same package (preferred) or a signer the user marked trusted. */
     val lookup = object : BaselineLookup {
@@ -45,14 +47,26 @@ class ScanRepository(
         save(report, uri.toString())
     }
 
-    suspend fun save(report: ScanReport, sourceUri: String?): Long = db.scans().insert(
-        ScanRecordEntity(
-            createdAt = report.scannedAt, kind = report.target.kind.name, displayName = report.target.displayName,
-            source = report.target.source, sha256 = report.target.sha256, score = report.score.score,
-            tier = report.score.tier.name, headline = report.headline, coverageComplete = report.coverage.complete,
-            reportJson = ReportCodec.encode(report), sourceUri = sourceUri, packageName = report.packageName,
+    /** Every report saved here (APK, bundle, attachment, installed app) also gets a PDF. Link checks never come here. */
+    suspend fun save(report: ScanReport, sourceUri: String?): Long {
+        val id = db.scans().insert(
+            ScanRecordEntity(
+                createdAt = report.scannedAt, kind = report.target.kind.name, displayName = report.target.displayName,
+                source = report.target.source, sha256 = report.target.sha256, score = report.score.score,
+                tier = report.score.tier.name, headline = report.headline, coverageComplete = report.coverage.complete,
+                reportJson = ReportCodec.encode(report), sourceUri = sourceUri, packageName = report.packageName,
+            )
         )
-    )
+        withContext(Dispatchers.IO) { pdf.save(report) }?.let { db.scans().setPdfUri(id, it.toString()) }
+        return id
+    }
+
+    /** The report's PDF, saving one now for older reports or if she deleted it. Null below Android 10. */
+    suspend fun ensurePdf(id: Long): Uri? = withContext(Dispatchers.IO) {
+        val rec = db.scans().get(id) ?: return@withContext null
+        rec.pdfUri?.let(Uri::parse)?.takeIf(pdf::exists)?.let { return@withContext it }
+        pdf.save(ReportCodec.decode(rec.reportJson))?.also { db.scans().setPdfUri(id, it.toString()) }
+    }
 
     fun recent(limit: Int = 30): Flow<List<ScanRecordEntity>> = db.scans().recent(limit)
 

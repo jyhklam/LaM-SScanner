@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [ScanRecordEntity::class, LinkRecordEntity::class, BaselineEntity::class, ExpectedRuleEntity::class, TrustedSignerEntity::class,
         OfficialRefEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,7 +32,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v3 remembers where each report's PDF was saved. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `scans` ADD COLUMN `pdfUri` TEXT")
+            }
+        }
+
         fun create(ctx: Context): AppDatabase =
-            Room.databaseBuilder(ctx, AppDatabase::class.java, "lam-sscanner.db").addMigrations(MIGRATION_1_2).build()
+            Room.databaseBuilder(ctx, AppDatabase::class.java, "lam-sscanner.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     }
 }

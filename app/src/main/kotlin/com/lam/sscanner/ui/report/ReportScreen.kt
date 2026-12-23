@@ -1,5 +1,6 @@
 package com.lam.sscanner.ui.report
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -80,6 +81,7 @@ fun ReportScreen(container: AppContainer, nav: NavHostController, id: Long) {
     var confirmInstall by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var deleted by remember { mutableStateOf(false) }
+    var pdfUri by remember(record.id) { mutableStateOf(record.pdfUri?.let(Uri::parse)) }
 
     LaunchedEffect(Unit) { container.installEvents.collect { message = it } }
 
@@ -171,6 +173,36 @@ fun ReportScreen(container: AppContainer, nav: NavHostController, id: Long) {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, EndpointExtractor.hostsFile(e))
                         ctx.startActivity(Intent.createChooser(send, "Share hosts list"))
                     }) { Text("Share hosts file") }
+                }
+            }
+        }
+        SectionLabel("PDF report")
+        SectionCard {
+            if (!container.pdf.canSave) Text("PDF saving needs Android 10 or newer.", fontSize = 12.sp)
+            else {
+                Text(if (pdfUri != null) "Saved as PDF in Documents/LaM-SScanner" else "No PDF saved for this report yet.", fontSize = 12.sp)
+                fun withPdf(action: (Uri) -> Unit) = scope.launch {
+                    val u = container.scans.ensurePdf(record.id)
+                    pdfUri = u
+                    if (u == null) message = "The PDF couldn't be saved." else action(u)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (pdfUri == null) TextButton(onClick = { withPdf { message = "Saved as PDF in Documents/LaM-SScanner." } }) { Text("Save PDF") }
+                    else {
+                        TextButton(onClick = {
+                            withPdf { u ->
+                                val send = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u)
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                ctx.startActivity(Intent.createChooser(send, "Share PDF report"))
+                            }
+                        }) { Text("Share PDF") }
+                        TextButton(onClick = {
+                            withPdf { u ->
+                                val view = Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                try { ctx.startActivity(view) } catch (e: ActivityNotFoundException) { message = "No PDF viewer found." }
+                            }
+                        }) { Text("Open PDF") }
+                    }
                 }
             }
         }

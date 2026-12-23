@@ -5,6 +5,7 @@ Share an APK, file or link from WhatsApp to LaM-SScanner and read a plain-langua
 
 - **Offline scanning:** files, apps and links you check never leave the phone. The scanning engine has no network code (CI checks this).
 - **Genuine-app check:** warns when an APK or installed app uses a Malaysian bank, e-wallet or courier name but isn't the official app. Genuine keys are learned from apps you installed from Play Store or HONOR App Market. Installed-app reports show who installed the app.
+- **PDF reports:** every APK, attachment and installed-app scan is saved as a PDF in Documents/LaM-SScanner, with Share and Open buttons on the report.
 - **Updates from GitHub:** Settings → App updates → **Check for updates**. This is the only use of the internet permission. The new APK is checked against the release's `SHA256SUMS.txt`, and Android asks you to confirm.
 - **APK & bundle scan** (.apk .xapk .apks .apkm): tampering (BadPack), manifest, code behaviour (dexlib2), native libraries, hidden payloads, signature (apksig), trackers and internet addresses (with hosts-file export).
 - **Attachments:** disguised programs, dangerous files inside ZIPs, active PDFs.

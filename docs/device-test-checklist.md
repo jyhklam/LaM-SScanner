@@ -45,6 +45,15 @@ Tick each item on the phone. Note anything odd with a screenshot.
 - [ ] Rename any harmless APK to "Maybank2u.apk" and scan it → no fake-app alarm (the file name alone never counts).
 - [ ] An APK whose app name is a bank's but isn't from that bank → "Pretends to be a known app" (Critical · +90) or "Claims to be a known app" (Medium · +30).
 
+## PDF reports
+- [ ] Scan an APK → Files app → Documents → LaM-SScanner has a new PDF named like `2026-12-24_0930_<name>_<risk>.pdf`.
+- [ ] The report screen says "Saved as PDF in Documents/LaM-SScanner"; **Open PDF** shows every finding, the fingerprint and the signer.
+- [ ] **Share PDF** to WhatsApp works.
+- [ ] Scanning an installed app also saves a PDF.
+- [ ] A report from before this update shows **Save PDF**, and it works.
+- [ ] Delete a PDF in Files, then tap **Open PDF** on its report → a new PDF is saved and opens.
+- [ ] Checking a link creates no PDF.
+
 ## After updating from an older version
 - [ ] Scan history, the saved baseline and trusted signers are still there.
 

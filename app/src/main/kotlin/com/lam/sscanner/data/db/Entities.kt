@@ -19,6 +19,8 @@ data class ScanRecordEntity(
     val reportJson: String,
     val sourceUri: String?,
     val packageName: String?,
+    /** Content URI of the saved PDF report (Documents/LaM-SScanner), if one was saved. */
+    val pdfUri: String? = null,
 )
 
 /** Link history keeps only scheme + host (+ "/…"), never full paths, queries or tokens. */
