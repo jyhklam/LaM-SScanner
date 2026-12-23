@@ -78,15 +78,17 @@ class DexAnalyzerTest {
         assertTrue("dex:self_hide" in run(c("Lcom/example/app/X;", m(invokes = call, ints = setOf(2, 1), types = setOf("Lcom/example/app/Main;"))), launchers = launcher))
         assertTrue("dex:self_hide" in run(c("Lcom/example/app/X;", m(invokes = call, ints = setOf(2), strings = listOf("com.example.app.Main"))), launchers = launcher))
         assertFalse("dex:self_hide" in run(c("Lcom/example/app/X;", m(invokes = call, ints = setOf(1), types = setOf("Lcom/example/app/Main;"))), launchers = launcher))
+        // getComponentName() inside the launcher activity itself names no class
+        assertTrue("dex:self_hide" in run(c("Lcom/example/app/Main;", m(invokes = call, ints = setOf(2))), launchers = launcher))
+        assertTrue("dex:self_hide" in run(c("Lcom/example/app/Main\$1;", m(invokes = call, ints = setOf(2))), launchers = launcher))
         // switching off some other part of the app (v1.07 flagged this on Claude, Facebook, OsmAnd, Flexcil)
         assertFalse("dex:self_hide" in run(c("Lcom/example/app/X;", m(invokes = call, ints = setOf(2), strings = listOf("com.example.app.ShareTarget"))), launchers = launcher))
     }
 
-    @Test fun obfuscatedTopLevelPackagesAreTheAppsOwnCode() {
+    @Test fun obfuscatedCodeKeepsTheAddOnChecks() {
+        // scrambled names are free for malware (R8 default), so they must not switch the add-on checks off
         val a = DexAnalyzer("com.facebook.katana", emptySet(), rules, false)
-        assertEquals(com.lam.sscanner.engine.report.Origin.FIRST_PARTY, a.originOf("LX/0xWB;"))
-        assertEquals(com.lam.sscanner.engine.report.Origin.FIRST_PARTY, a.originOf("Lo/a;"))
-        assertEquals(com.lam.sscanner.engine.report.Origin.FIRST_PARTY, a.originOf("Lb03/s;"))
+        assertEquals(com.lam.sscanner.engine.report.Origin.THIRD_PARTY, a.originOf("Lo/a;"))
         assertEquals(com.lam.sscanner.engine.report.Origin.THIRD_PARTY, a.originOf("Lcom/adx/mob/Loader;"))
         assertEquals(com.lam.sscanner.engine.report.Origin.LIBRARY, a.originOf("Lcom/fasterxml/jackson/core/JsonFactory;"))
         assertEquals(com.lam.sscanner.engine.report.Origin.LIBRARY, a.originOf("Lcom/airbnb/lottie/k;"))
@@ -96,6 +98,9 @@ class DexAnalyzerTest {
         val clip = listOf("Landroid/content/ClipboardManager;" to "getPrimaryClip")
         assertFalse("api:ClipboardManager.getPrimaryClip" in run(c("Lcom/example/app/Edit;", m(name = "onTextContextMenuItem", invokes = clip))))
         assertTrue("api:ClipboardManager.getPrimaryClip" in run(c("Lcom/example/app/Spy;", m(name = "poll", invokes = clip))))
+        // OnPrimaryClipChangedListener is how clipboard stealers watch what you copy
+        assertTrue("api:ClipboardManager.getPrimaryClip" in run(c("Lcom/example/app/Spy;", m(name = "onPrimaryClipChanged", invokes = clip))))
+        assertTrue("api:ClipboardManager.getPrimaryClip" in run(c("Lcom/example/app/Spy;", m(name = "paste", invokes = clip))))
     }
 
     @Test fun libraryHttpIsNotTheAppsOwnUpload() {

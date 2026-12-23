@@ -149,4 +149,29 @@ class SafetyNetTest {
         assertEquals(fired.toString(), emptyList<String>(), fired.filter { it in falseAlarms })
         assertTrue(fired.toString(), r.score.tier != Tier.HIGH)
     }
+
+    @Test fun obfuscatedDownloaderStaysHigh() {
+        // loads code it downloads later: no payload inside the APK
+        val r = scan(apk("com.free.games", listOf("INTERNET")), listOf(c("Lo/a;", m("b", "Ldalvik/system/DexClassLoader;" to "<init>"))))
+        assertHigh(r, "CRIT_SDK_DYN_LOAD")
+    }
+
+    @Test fun obfuscatedHiddenWebViewStaysHigh() {
+        val ad = c("Lb03/s;", m("run", "Landroid/webkit/WebView;" to "loadUrl", "Landroid/webkit/WebView;" to "evaluateJavascript",
+            "Landroid/webkit/WebView;" to "setVisibility", ints = setOf(8)))
+        assertHigh(scan(apk("com.free.games", listOf("INTERNET")), listOf(ad)), "CRIT_SDK_DYN_LOAD")
+    }
+
+    @Test fun clipboardStealerStaysHigh() {
+        val comps = listOf(el("receiver", "name" to ".Boot", "exported" to false, children = listOf(el("intent-filter",
+            children = listOf(el("action", "name" to "android.intent.action.BOOT_COMPLETED"))))))
+        val classes = listOf(c("Lcom/wallet/helper/Watch;", m("onPrimaryClipChanged",
+            "Landroid/content/ClipboardManager;" to "getPrimaryClip", "Lokhttp3/OkHttpClient;" to "newCall")))
+        assertHigh(scan(apk("com.wallet.helper", listOf("INTERNET", "REQUEST_INSTALL_PACKAGES"), comps), classes), "HIGH_BG_EXFIL")
+    }
+
+    @Test fun tlsCardRelayStaysHigh() {
+        val relay = listOf(c("Lcom/tap/pay/Relay;", m("run", "Landroid/nfc/tech/IsoDep;" to "transceive", "Ljavax/net/ssl/SSLSocketFactory;" to "createSocket")))
+        assertHigh(scan(apk("com.tap.pay", listOf("NFC", "INTERNET")), relay), "CRIT_NFC_RELAY")
+    }
 }

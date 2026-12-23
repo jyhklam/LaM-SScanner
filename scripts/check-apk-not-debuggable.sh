@@ -3,7 +3,8 @@
 set -euo pipefail
 APK="$1"
 AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-if "$AAPT2" dump badging "$APK" | grep -q "^application-debuggable"; then
+badging=$("$AAPT2" dump badging "$APK")   # fails the script if aapt2 can't read the APK
+if grep -q "^application-debuggable" <<< "$badging"; then
   echo "ERROR: $APK is debuggable (a test build)" >&2
   exit 1
 fi

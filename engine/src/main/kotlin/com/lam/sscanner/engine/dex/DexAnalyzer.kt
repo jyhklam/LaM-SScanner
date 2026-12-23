@@ -37,8 +37,6 @@ class DexAnalyzer(
         return when {
             dotted.startsWith("$packageName.") || dotted.startsWith("$root.") -> Origin.FIRST_PARTY
             rules.knownLibraryPrefixes.any { dotted.startsWith(it) } -> Origin.LIBRARY
-            // Shrunk/obfuscated code ("X.0xWB", "o.a", "b03.s") is the app's own build output, not an add-on SDK.
-            isObfuscatedPackage(dotted) -> Origin.FIRST_PARTY
             else -> Origin.THIRD_PARTY
         }
     }
@@ -88,7 +86,7 @@ class DexAnalyzer(
                 }
             }
             // Only switching off the app's own icon (its launcher) is hiding; apps switch other parts on and off all the time.
-            if (origin != Origin.LIBRARY && "x:component_state" in markers && 2 in m.intConsts && namesLauncher(m)) {
+            if (origin != Origin.LIBRARY && "x:component_state" in markers && 2 in m.intConsts && (namesLauncher(m) || isLauncherClass(dottedName))) {
                 add("dex:self_hide", origin, "$where disables an app component")
             }
             if ("x:sensor" in markers) sensorClasses[c.name] = where
@@ -132,13 +130,9 @@ class DexAnalyzer(
     }
 
     private val launcherDescriptors = launchers.map { "L" + it.replace('.', '/') + ";" }.toSet()
+    /** The launcher activity itself (or a class nested in it), e.g. calling getComponentName() on itself. */
+    private fun isLauncherClass(dotted: String) = launchers.any { dotted == it || dotted.startsWith("$it$") }
     private fun namesLauncher(m: DexMethod) = m.strings.any { it in launchers } || m.types.any { it in launcherDescriptors }
-
-    private fun isObfuscatedPackage(dotted: String): Boolean {
-        val pkg = dotted.split('.').dropLast(1)
-        if (pkg.isEmpty()) return true
-        return pkg.all { it.length <= 3 } && pkg.first() !in PACKAGE_ROOTS
-    }
 
     private fun isBackground(cls: String) = BACKGROUND.any { extends(cls, it) }
 
@@ -158,8 +152,8 @@ class DexAnalyzer(
 
     companion object {
         const val MAX_STRINGS = 5000
-        private val PASTE_HANDLERS = setOf("onTextContextMenuItem", "onPaste", "paste", "onPrimaryClipChanged")
-        private val PACKAGE_ROOTS = setOf("com", "org", "net", "io", "de", "uk", "me", "co", "cn", "ru", "jp", "edu", "gov", "app", "dev", "tv", "my")
+        // Framework callbacks for the paste menu in a text field (not OnPrimaryClipChangedListener, which clippers use)
+        private val PASTE_HANDLERS = setOf("onTextContextMenuItem", "onReceiveContent")
         private const val SERVICE = "Landroid/app/Service;"
         private val BACKGROUND = listOf(
             SERVICE, "Landroid/content/BroadcastReceiver;", "Landroidx/work/Worker;", "Landroidx/work/CoroutineWorker;",

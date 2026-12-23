@@ -122,6 +122,7 @@ class ScorerTest {
         assertTrue("CRIT_NFC_RELAY" !in fired("perm:NFC", "api:IsoDep", "api:TlsSocket"))
         assertTrue("CRIT_NFC_RELAY" in fired("perm:NFC", "api:IsoDep.transceive", "api:Socket"))
         assertTrue("CRIT_NFC_RELAY" in fired("perm:NFC", "svc:hce", "api:WebSocket"))
+        assertTrue("CRIT_NFC_RELAY" in fired("perm:NFC", "api:IsoDep.transceive", "api:TlsSocket"))
     }
 
     @Test fun backgroundCollectionNeedsTheAppsOwnUpload() {

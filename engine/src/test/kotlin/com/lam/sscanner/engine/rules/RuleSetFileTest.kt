@@ -30,4 +30,10 @@ class RuleSetFileTest {
         val ids = rs.rules.map { it.id }.toSet()
         assertTrue(rs.rules.flatMap { it.suppresses }.all { it in ids })
     }
+
+    @Test fun printedRulesVersionMatchesTheFile() {
+        val json = kotlinx.serialization.json.Json.parseToJsonElement(javaClass.classLoader.getResource("rules/weights_v1_2.json")!!.readText())
+        assertEquals(com.lam.sscanner.engine.EngineInfo.WEIGHTS_VERSION,
+            (json as kotlinx.serialization.json.JsonObject)["weightsVersion"]!!.toString().trim('"'))
+    }
 }

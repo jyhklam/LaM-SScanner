@@ -44,7 +44,7 @@ object ManifestAnalyzer {
             val bound = c.permission?.let { BOUND_SERVICE[it] }
             bound?.let { add(it, "${c.type} ${c.name} (${c.permission})") }
             // androidx library receivers (WorkManager rescheduling etc.) only restore the library's own state
-            if (!c.name.startsWith("androidx.")) for (a in c.actions) ACTION_SIGNALS[a]?.let { add(it, "${c.type} ${c.name} listens for $a") }
+            if (!(c.name.startsWith("androidx.") && c.exported != true)) for (a in c.actions) ACTION_SIGNALS[a]?.let { add(it, "${c.type} ${c.name} listens for $a") }
             if (bound == null && c.name !in launchers && isExposed(c, m.targetSdk) && !normallyOpen(c)) {
                 add("manifest:exported_unprotected", "${c.type} ${c.name} is open to other apps without a permission")
             }

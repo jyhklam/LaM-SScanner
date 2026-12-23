@@ -118,4 +118,10 @@ class ManifestAnalyzerTest {
             "exported" to false, children = listOf(el("intent-filter", children = listOf(el("action", "name" to "android.intent.action.BOOT_COMPLETED"))))))))
         assertFalse("recv:BOOT_COMPLETED" in s)
     }
+
+    @Test fun openReceiverBorrowingAnAndroidxNameStillCounts() {
+        val s = ids(manifest("com.ex", components = withLauncher(el("receiver", "name" to "androidx.work.Boot", "exported" to true,
+            children = listOf(el("intent-filter", children = listOf(el("action", "name" to "android.intent.action.BOOT_COMPLETED"))))))))
+        assertTrue("recv:BOOT_COMPLETED" in s)
+    }
 }

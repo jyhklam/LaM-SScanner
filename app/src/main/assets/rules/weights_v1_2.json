@@ -150,7 +150,8 @@
      {
       "any": [
        "api:WebSocket",
-       "api:Socket"
+       "api:Socket",
+       "api:TlsSocket"
       ]
      }
     ]
@@ -530,8 +531,8 @@
    "kind": "single",
    "when": "endpoint:webhook",
    "title": "Reports to a hidden server",
-   "why": "It contains a Telegram or Discord bot address, or a private database address, used to send data out.",
-   "next": "Don't install it; real apps don't send your data to chat bots."
+   "why": "It contains a Telegram or Discord bot address, or a Firebase database address, which can be used to send data out.",
+   "next": "Be careful: genuine apps use Firebase too, but real apps don't send your data to chat bots."
   },
   {
    "id": "HIGH_FOREIGN_STARTUP",
