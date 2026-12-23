@@ -83,11 +83,18 @@ class AppUnitTest {
     }
 
     @Test fun appsSignedByLeavesOutSystemApps() {
-        val user = app("com.android.vending")
+        val user = app("com.google.android.packageinstaller")
         val system = user.copy(packageName = "com.hihonor.notes", isSystem = true)
         val other = user.copy(packageName = "net.osmand.plus", signerSha256 = listOf("cc"))
         assertEquals(setOf("com.maybank2u.life"), com.lam.sscanner.platform.appsSignedBy(listOf(user, system, other), "aa"))
         assertEquals(setOf("net.osmand.plus"), com.lam.sscanner.platform.appsSignedBy(listOf(user, system, other), "cc"))
         assertTrue(com.lam.sscanner.platform.appsSignedBy(listOf(user, system, other), "zz").isEmpty())
+    }
+
+    @Test fun appsSignedByLeavesOutStoreApps() {
+        // a store ties each key to one developer account, so a store app sharing a key is that developer's
+        val sideloaded = app("com.google.android.packageinstaller")
+        val fromPlay = sideloaded.copy(packageName = "com.google.android.apps.photos", installer = "com.android.vending")
+        assertEquals(setOf("com.maybank2u.life"), com.lam.sscanner.platform.appsSignedBy(listOf(sideloaded, fromPlay), "aa"))
     }
 }
