@@ -15,9 +15,10 @@ object SoStringScanner {
     private val IP = Regex("""\b(?:\d{1,3}\.){3}\d{1,3}\b""")
     // Only real root/shell commands. Bare "su"/"adb" and "/system/bin/sh" turn up by chance in big libraries
     // (ONNX, Qt, Chromium, libc++), so they are not evidence on their own.
-    private val SHELL_SUBSTRINGS = listOf("/system/xbin/su", "/system/bin/su", "/sbin/su", "/su/bin/su", "which su", "adb shell",
-        "getevent", "sendevent", "magisk")
-    private val SHELL_TOKENS = emptySet<String>()
+    // Whole commands only: "which su" must not match "which supports", "/sbin/su" not "/sbin/sudo".
+    private val SHELL_COMMANDS = listOf("/system/xbin/su", "/system/bin/su", "/sbin/su", "/su/bin/su", "which su", "adb shell",
+        "getevent", "sendevent").map { Regex("(?<![A-Za-z0-9_])" + Regex.escape(it) + "(?![A-Za-z0-9_])") }
+    private val SHELL_SUBSTRINGS = listOf("magisk")
 
     fun scan(input: InputStream, origin: String, maxBytes: Long): SoResult {
         val buf = ByteArray(CHUNK)
@@ -30,7 +31,7 @@ object SoStringScanner {
         fun flush() {
             if (run.length >= 2) {
                 val s = run.toString()
-                val shell = (s in SHELL_TOKENS) || SHELL_SUBSTRINGS.any { it in s }
+                val shell = SHELL_SUBSTRINGS.any { it in s } || SHELL_COMMANDS.any { it.containsMatchIn(s) }
                 if (shell && "native:shell" !in signals) signals["native:shell"] = Signal("native:shell", Origin.NATIVE, "$origin contains \"${s.take(80)}\"")
                 if (s.length >= 6 && strings.size < 2000) {
                     URL.findAll(s).forEach { strings.putIfAbsent(it.value, StringHit(it.value, Origin.NATIVE)) }

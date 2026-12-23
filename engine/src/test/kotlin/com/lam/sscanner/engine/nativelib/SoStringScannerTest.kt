@@ -23,6 +23,14 @@ class SoStringScannerTest {
         assertFalse(scan("result_success_value".toByteArray()).signals.any { it.id == "native:shell" })
     }
 
+    @Test fun commandWordsInsideLongerWordsDoNotCount() {
+        // Facebook v1.08 report: "... adapter(%s) which supports only" matched "which su"
+        for (t in listOf("Usages requested (%s) are not supported by the adapter(%s) which supports only ",
+                "/system/bin/sum", "adb shellfish", "getevents_cache", "/sbin/sudo")) {
+            assertFalse(t, scan(ByteArray(10) + t.toByteArray() + ByteArray(10)).signals.any { it.id == "native:shell" })
+        }
+    }
+
     @Test fun realRootCommandsFlagged() {
         for (t in listOf("/system/xbin/su", "/system/bin/su", "/sbin/su", "which su", "adb shell input tap", "getevent -lt", "magisk --sqlite")) {
             assertTrue(t, scan(ByteArray(10) + t.toByteArray() + ByteArray(10)).signals.any { it.id == "native:shell" })

@@ -98,6 +98,7 @@ fun ReportScreen(container: AppContainer, nav: NavHostController, id: Long) {
         if (r.packageName != null) Text("${r.packageName}" + (r.versionName?.let { " · v$it" } ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         if (r.appLabel != null && r.appLabel != r.target.displayName) Text("Calls itself: ${r.appLabel}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         r.installSource?.let { src -> Text("Installed by: ${installedBy(src)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+        r.installSource?.let { com.lam.sscanner.engine.report.ReportDocument.storeNote(it) }?.let { Text(it, fontSize = 12.sp) }
         VerdictCard(r)
 
         val visible = r.score.findings
