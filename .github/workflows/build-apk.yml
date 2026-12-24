@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      full_malware_list:
+        description: "Download MalwareBazaar's full list once (slow, about an hour). Normal builds add only the last 48 hours."
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -62,6 +67,7 @@ jobs:
       - name: Known-malware list (MalwareBazaar fingerprints, built into the app; the phone checks them offline)
         env:
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+          FULL_MALWARE_LIST: ${{ inputs.full_malware_list && '1' || '' }}
         run: bash scripts/fetch-known-malware.sh
       - name: Build APK (signed with the permanent key when the LAMSS_* secrets are set)
         env:
