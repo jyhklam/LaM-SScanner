@@ -104,6 +104,8 @@ jobs:
           files: |
             LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
             SHA256SUMS.txt
+            known-malware-sha256.txt
+          fail_on_unmatched_files: false
           body: |
             LaM-SScanner v${{ steps.ver.outputs.name }} (build #${{ github.run_number }}, commit ${{ github.sha }}).
             Update from the app: Settings > App updates > Check for updates. Or download the APK below.
