@@ -37,7 +37,7 @@ jobs:
       - name: Upload engine test report
         if: failure()
         uses: actions/upload-artifact@v4
-        with: { name: engine-test-report, path: engine/build/reports/tests/test }
+        with: { name: engine-test-report, path: engine/build/reports/tests/test, retention-days: 1 }
 
   build-apk:
     needs: engine-test
@@ -99,6 +99,7 @@ jobs:
         with:
           name: LaM-SScanner-v${{ steps.ver.outputs.name }}
           path: LaM-SScanner-v${{ steps.ver.outputs.name }}.apk
+          retention-days: 1   # the APK is kept in Releases; this copy is only for a quick look at test builds
       - name: Publish this version to Releases
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
