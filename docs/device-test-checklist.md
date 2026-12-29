@@ -1,5 +1,8 @@
 # LaM-SScanner — device checklist (HONOR Magic V3 / MagicOS)
 
+For **v1.19** (rules 1.4). Update first: Settings → App updates → Check for updates.
+Settings should show "Known-malware list: MalwareBazaar APK SHA-256 · DATE · N fingerprints".
+
 Tick each item on the phone. Note anything odd with a screenshot.
 
 ## Install & permissions

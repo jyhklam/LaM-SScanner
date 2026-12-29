@@ -1,6 +1,9 @@
 # LaM-SScanner — Architecture Blueprint (v1.3, Milestone 1 gate)
 
-Status: **Draft for owner approval** · Repo: `jyhklam/LaM-SScanner` · Date: 2026-11-26
+Status: **Approved and built** · Repo: `jyhklam/LaM-SScanner` · Date: 2026-11-26
+
+> Built in Milestone 1, released as v1.01. Current version: **v1.19** (rules 1.4). Later changes: `2026-12-29-v109-v119-design.md`,
+> `../../rules.md` and `../../../CHANGELOG.md`.
 
 This document answers the five items of the build prompt's *Mandatory Confirmation Gate* and records every
 decision made on top of the v1.3 spec. Nothing in `engine/` or `app/` is written until this is approved.

@@ -1,6 +1,9 @@
 # LaM-SScanner — Genuine-app check and PDF reports (design)
 
-Status: **Draft for owner approval** · Date: 2026-12-23 · Builds on: `2026-11-26-sscanner-architecture-blueprint.md`
+Status: **Approved and built** · Date: 2026-12-23
+
+> Built in v1.06 (genuine-app check) and v1.07 (PDF reports). Current version: **v1.19** (rules 1.4). Later changes: `2026-12-29-v109-v119-design.md`,
+> `../../rules.md` and `../../../CHANGELOG.md`. · Builds on: `2026-11-26-sscanner-architecture-blueprint.md`
 
 ## 1. Intent and why
 
