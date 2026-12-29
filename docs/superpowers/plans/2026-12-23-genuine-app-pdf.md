@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Status:** completed. Current version: **v1.19** (rules 1.4); see `../../../CHANGELOG.md`.
+
 **Goal:** Tell the owner when an APK or installed app pretends to be a known Malaysian brand app, show who installed
 each app, and save every APK/attachment/installed-app report as a PDF in `Documents/LaM-SScanner`.
 

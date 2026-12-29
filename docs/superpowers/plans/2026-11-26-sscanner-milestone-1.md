@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Status:** completed. Current version: **v1.19** (rules 1.4); see `../../../CHANGELOG.md`.
+
 **Goal:** An offline Android app that scans APKs/bundles, attachments, installed apps and links, explains the evidence in plain language with calibrated scores, and can hand a non-High-risk APK to Android's installer.
 
 **Architecture:** `:engine` is a pure Kotlin/JVM library (parsers, analyzers, rules, scoring, link inspection, report codec) with only `kotlinx-serialization-json` (tree API, no compiler plugin) as a core dependency; `apksig` and `dexlib2` are used only inside `engine/.../adapters/`. `:app` is a thin Compose + Room shell that feeds the engine `RandomAccessSource`s from SAF/PackageManager and renders reports.
